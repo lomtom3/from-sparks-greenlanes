@@ -1,0 +1,46 @@
+# Builds the app, downloads fresh council rights-of-way data, and publishes web/ to GitHub Pages.
+# Runs when you push, on the 1st of every month (data refresh), or by hand (Actions → Run workflow).
+name: Publish GreenLanes
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 4 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Download council data and pin TROs to council routes
+        run: node data-pipeline/build-official.mjs --refresh
+      - run: npx mix --production
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
