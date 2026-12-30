@@ -1,0 +1,9 @@
+.list-tools { display: flex; gap: 6px; align-items: center; margin-bottom: 0.6rem; select { font: inherit; font-size: 0.82rem; padding: 0.3rem; border: 2px solid $sand; border-radius: 6px; background: #fff; } }
+.lane-card { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; background: #fff; border: 2px solid $sand; border-radius: 8px; padding: 0.55rem 0.65rem; margin-bottom: 6px; cursor: pointer; font: inherit;
+  &:hover, &:focus { border-color: $spark-green; outline: none; }
+  .card-main { flex: 1; min-width: 0; } .card-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-meta { font-size: 0.78rem; color: $steel; } .stars { color: $hivis; } .card-notes { font-size: 0.78rem; color: $steel; margin-top: 2px; } }
+.empty { color: $steel; font-size: 0.9rem; padding: 0.5rem 0; }
+.result { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; background: #fff; border: 0; border-bottom: 1px solid $sand; padding: 0.55rem 0.5rem; cursor: pointer; font: inherit;
+  &:hover { background: lighten($sand, 12%); } .kind { @include heading; font-size: 0.6rem; color: $mud; background: $sand; border-radius: 4px; padding: 0.1rem 0.35rem; flex: none; } }
+.section-tabs { display: flex; gap: 4px; margin-bottom: 0.7rem; button { flex: 1; @include heading; font-size: 0.72rem; padding: 0.45rem; border: 2px solid $sand; background: #fff; border-radius: 8px; cursor: pointer; &.active { background: $ink; color: $cream; border-color: $ink; } } }

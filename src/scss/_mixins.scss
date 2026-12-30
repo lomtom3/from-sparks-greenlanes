@@ -1,0 +1,28 @@
+@mixin mobile { @media (max-width: $bp-mobile) { @content; } }
+@mixin desktop { @media (min-width: $bp-mobile + 1) { @content; } }
+
+@mixin heading {
+  font-family: $font-heading;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+
+@mixin chunky-button($bg, $fg) {
+  @include heading;
+  background: $bg; color: $fg;
+  border: 2px solid darken($bg, 8%);
+  border-radius: 8px;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.78rem;
+  cursor: pointer;
+  box-shadow: 0 2px 0 darken($bg, 16%);
+  text-decoration: none;
+  display: inline-flex; align-items: center; gap: 0.35rem; justify-content: center;
+  &:hover { filter: brightness(1.07); }
+  &:active { transform: translateY(1px); box-shadow: none; }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+@mixin card { background: $cream; border: 2px solid $sand; border-radius: $radius; box-shadow: $shadow; }
+@mixin tread($c1, $c2) { background: repeating-linear-gradient(135deg, $c1 0 8px, $c2 8px 16px); }

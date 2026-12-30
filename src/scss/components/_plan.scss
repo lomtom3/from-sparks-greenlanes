@@ -1,0 +1,16 @@
+.plan-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0.6rem 0;
+  div { background: #fff; border: 2px solid $sand; border-radius: 8px; padding: 0.45rem; text-align: center; }
+  strong { display: block; font-family: $font-heading; font-size: 1.15rem; } span { font-size: 0.7rem; color: $steel; text-transform: uppercase; letter-spacing: 0.05em; }
+  .over { border-color: $status-red; } }
+.stop { display: flex; gap: 8px; align-items: center; background: #fff; border: 2px solid $sand; border-radius: 8px; padding: 0.45rem 0.55rem; margin-bottom: 6px;
+  .num { width: 24px; height: 24px; border-radius: 50%; background: #6B5BD6; color: #fff; font-weight: 700; font-size: 0.8rem; display: grid; place-items: center; flex: none; }
+  .stop-main { flex: 1; min-width: 0; } .stop-title { font-weight: 600; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stop-meta { font-size: 0.75rem; color: $steel; }
+  button { background: none; border: 0; cursor: pointer; font-size: 1rem; color: $mud; padding: 2px 4px; } }
+.leg { display: flex; gap: 6px; align-items: center; font-size: 0.78rem; color: $steel; margin: 0 0 6px 32px; a { @include chunky-button($sand, $ink); font-size: 0.6rem; padding: 0.25rem 0.45rem; } }
+.range { width: 100%; accent-color: $spark-green; }
+.warn-box { background: lighten($hivis, 36%); border: 2px solid $hivis; border-radius: 8px; padding: 0.6rem 0.75rem; font-size: 0.84rem; margin: 0.6rem 0;
+  &.danger { background: lighten($status-red, 42%); border-color: $status-red; } ul { margin: 0.3rem 0; padding-left: 1.1rem; } label { display: flex; gap: 0.4rem; align-items: flex-start; margin-top: 0.4rem; font-weight: 600; } }
+.big { font-size: 1rem !important; padding: 0.9rem 1rem !important; }
+.status-block.none { background: $steel; }
+.live-status { font-size: 1.05rem; .status-title { font-size: 1.15rem; } }

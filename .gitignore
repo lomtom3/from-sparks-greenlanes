@@ -1,0 +1,11 @@
+node_modules/
+web/dist/
+web/data/
+data-pipeline/cache/
+.superpowers/
+_to_delete/
+# Personal notes – keep out of a public repository
+PROJECT-PROMPT.md
+OVERNIGHT-SUMMARY.md
+# Design notes mention personal accounts – keep them local
+docs/

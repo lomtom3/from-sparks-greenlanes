@@ -1,0 +1,362 @@
+// From Sparks · GreenLanes – find legal green lanes and plan drives around them.
+import { createMap } from './components/map.js';
+import { createPanel } from './components/panel.js';
+import { createChips, applyFilters, DEFAULT_FILTERS } from './components/chips.js';
+import { laneView } from './components/lane-view.js';
+import { listView } from './components/list-view.js';
+import { savedView } from './components/saved-view.js';
+import { planView } from './components/plan-view.js';
+import { settingsView } from './components/settings-view.js';
+import { driveView, createRecorder } from './components/drive-view.js';
+import { createTrackStore } from './lib/tracks.js';
+import { createReportStore } from './lib/reports.js';
+import { createTopbar } from './chrome/topbar.js';
+import { createStore } from './lib/storage.js';
+import { createDriveStore } from './lib/drives.js';
+import { fetchLanes, shouldLoad, enrichLane, prepareTros } from './lib/overpass.js';
+import { createOfficialIndex, officialOnlyLanes, tileKeysForBbox } from './lib/official.js';
+import { createBus, debounce, esc, toast } from './lib/util.js';
+import troData from './data/tros.json';
+
+const SETTINGS_KEY = 'greenlanes:settings:v1';
+const PLAN_KEY = 'greenlanes:plan:v1';
+const MAX_LANES = 6000;
+
+function readJson(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } }
+function writeJson(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* storage blocked */ } }
+
+function loadSettings() {
+  const s = readJson(SETTINGS_KEY) || {};
+  const w = Number(s.settings?.vehicleWidth);
+  const sp = Number(s.settings?.laneSpeedMph);
+  const num = (v, lo, hi, d) => { const n = Number(v); return n >= lo && n <= hi ? n : d; };
+  const filters = { ...DEFAULT_FILTERS };
+  for (const k of Object.keys(DEFAULT_FILTERS)) if (typeof s.filters?.[k] === typeof DEFAULT_FILTERS[k]) filters[k] = s.filters[k];
+  if (!['any', 'only', 'avoid'].includes(filters.ford)) filters.ford = 'any';
+  return {
+    settings: {
+      vehicleWidth: w >= 1.2 && w <= 3 ? w : 2.0,
+      vehicleHeight: num(s.settings?.vehicleHeight, 1.2, 4, 1.9),
+      vehicleLength: num(s.settings?.vehicleLength, 2.5, 8, 4.9),
+      vehicleWeight: num(s.settings?.vehicleWeight, 0.5, 7.5, 2.5),
+      vehicleSet: Boolean(s.settings?.vehicleSet),
+      laneSpeedMph: sp >= 2 && sp <= 25 ? sp : 8, // internal default; learned times replace it
+    },
+    filters,
+    base: typeof s.base === 'string' ? s.base : 'road',
+  };
+}
+
+function freshPlan() {
+  return { start: null, laneIds: [], laneCache: {}, budget: 120, greenOnly: true, avoidPaint: false, includeBoring: false, loop: true, manualOrder: false, result: null, ackIds: [], name: '', anchorId: null };
+}
+function loadPlan() {
+  const p = readJson(PLAN_KEY);
+  if (!p || !Array.isArray(p.laneIds)) return freshPlan();
+  const start = p.start && Number.isFinite(p.start.lat) && Number.isFinite(p.start.lon) ? p.start : null;
+  const cache = {};
+  for (const [id, l] of Object.entries(p.laneCache && typeof p.laneCache === 'object' ? p.laneCache : {})) {
+    if (l && Array.isArray(l.coords)) cache[id] = { id, name: String(l.name || ''), ref: String(l.ref || ''), coords: l.coords, tags: l.tags && typeof l.tags === 'object' ? l.tags : {} };
+  }
+  return { ...freshPlan(), ...p, start, laneCache: cache, result: null, ackIds: [] };
+}
+
+const bus = createBus();
+const tros = prepareTros(troData.entries || []);
+const initial = loadSettings();
+const lanes = new Map();
+let loadedBox = null;
+let loading = false;
+let pendingReload = false;
+
+// Council data (built on this computer), loaded in 0.5° tiles as the map moves.
+const officialMeta = window.__glOfficialIndex || null;
+const officialTiles = new Map();
+const requestedTiles = new Set();
+let officialIndex = null;
+let officialOnlyCache = null; // council-only lanes, rebuilt only when lanes or council data change
+const ALL = { s: -90, w: -180, n: 90, e: 180 };
+const ctx = () => ({ tros, officialIndex, reports: app.reports.all() });
+
+const status = document.getElementById('map-status');
+
+// Show problems on screen instead of failing silently.
+let mapErrorShown = false;
+function showProblem(msg) {
+  const box = document.getElementById('problem');
+  if (!box) return;
+  box.querySelector('[data-msg]').textContent = msg;
+  box.classList.remove('hidden');
+}
+window.addEventListener('error', (e) => showProblem(`Something went wrong: ${e.message || 'script error'}`));
+window.addEventListener('unhandledrejection', (e) => showProblem(`Something went wrong: ${e.reason?.message || e.reason || 'unknown error'}`));
+if (window.top !== window.self) {
+  setTimeout(() => showProblem('This looks like a preview window, which can block maps and search. Open the app directly in Chrome or Edge instead.'), 2500);
+}
+function setStatus(text, warn = false) {
+  status.textContent = text;
+  status.classList.toggle('warn', warn);
+  status.classList.toggle('hidden', !text);
+}
+
+const app = {
+  ...bus,
+  state: { settings: initial.settings, filters: initial.filters, selectedId: null, pendingSource: '', plan: loadPlan(), pickingStart: false },
+  store: createStore(window.localStorage),
+  drives: createDriveStore(window.localStorage),
+  tracks: createTrackStore(window.localStorage),
+  reports: createReportStore(window.localStorage),
+  troCount: tros.length,
+  officialMeta,
+  saveSettings() { writeJson(SETTINGS_KEY, { settings: app.state.settings, filters: app.state.filters, base: app.map?.base }); },
+  savePlan() {
+    const { result, ...rest } = app.state.plan;
+    writeJson(PLAN_KEY, rest);
+  },
+  allLanes() {
+    const learned = app.tracks.learned();
+    const out = new Map(lanes);
+    if (officialIndex) {
+      if (!officialOnlyCache) officialOnlyCache = officialOnlyLanes(officialIndex, [...lanes.values()], ALL).map((l) => enrichLane(l, app.state.settings, ctx()));
+      for (const l of officialOnlyCache) out.set(l.id, l);
+    }
+    for (const { lane } of app.store.list()) {
+      if (!out.has(lane.id)) out.set(lane.id, enrichLane({ ...lane }, app.state.settings, ctx()));
+    }
+    for (const [id, lane] of Object.entries(app.state.plan.laneCache || {})) {
+      if (!out.has(id) && lane?.coords) out.set(id, enrichLane({ ...lane }, app.state.settings, ctx()));
+    }
+    for (const l of out.values()) l.learnedMinutes = learned[l.id];
+    return [...out.values()];
+  },
+  redraw() {
+    const savedIds = new Set(app.store.list().map((x) => x.lane.id));
+    const shown = applyFilters(app.allLanes(), app.state.filters, savedIds);
+    app.map.setLanes(shown, { savedIds, selectedId: app.state.selectedId });
+  },
+  recompute() {
+    officialOnlyCache = null;
+    for (const lane of lanes.values()) enrichLane(lane, app.state.settings, ctx());
+    // Statuses may have changed: any built drive must be rebuilt and re-acknowledged.
+    if (app.state.plan.result) { app.state.plan.result = null; app.state.plan.ackIds = []; app.map.setDrive(null); }
+    app.redraw();
+    updateStatus();
+    if (['lane', 'list', 'plan', 'saved'].includes(app.panel.view?.id)) app.refreshView();
+    bus.emit('lanes-updated');
+  },
+  refreshView() {
+    const v = app.panel.view;
+    if (v?.id === 'lane') {
+      const l = app.allLanes().find((x) => x.id === app.state.selectedId);
+      if (l) return app.panel.open(laneView(app, l));
+    }
+    app.panel.refresh();
+  },
+  openLane(id, { fit = false, push = false, fromPaste = false } = {}) {
+    const lane = app.allLanes().find((l) => l.id === id);
+    if (!lane) return toast('That lane isn\'t loaded – move the map to its area');
+    app.state.selectedId = id;
+    app.panel.open(laneView(app, lane, { fromPaste }), { push });
+    if (fit) app.map.fitLane(lane.coords);
+    app.redraw();
+  },
+  openList(mode) { app.panel.open(listView(app, mode)); },
+  openView(name) {
+    if (name === 'list') return app.openList({ kind: 'area' });
+    if (name === 'plan') return app.panel.open(planView(app));
+    if (name === 'saved') return app.panel.open(savedView(app));
+    if (name === 'settings') return app.panel.open(settingsView(app));
+    if (name === 'drive') return app.panel.open(driveView(app));
+  },
+  addToPlan(id, { stay = false } = {}) {
+    const lane = app.allLanes().find((l) => l.id === id);
+    if (!lane) return;
+    if (lane.legal.status === 'red') return toast('Closed lanes can\'t be added to a drive');
+    const plan = app.state.plan;
+    if (!plan.laneIds.includes(id)) {
+      plan.laneIds.push(id);
+      if (!plan.anchorId || !plan.laneIds.includes(plan.anchorId)) plan.anchorId = id; // the lane the drive is built around
+      // Only the lane's shape and tags are kept: its legal status is always worked out fresh from the current data.
+      plan.laneCache[id] = { id: lane.id, name: lane.name, ref: lane.ref, coords: lane.coords, tags: lane.tags };
+      plan.result = null;
+      app.map.setDrive(null);
+      app.savePlan();
+      toast(`Added to plan (${plan.laneIds.length} lane${plan.laneIds.length > 1 ? 's' : ''})`);
+    }
+    if (!plan.start && app.state.lastPosition) app.setStart({ ...app.state.lastPosition, label: 'My location' });
+    if (stay) app.panel.refresh(); else app.openView('plan');
+  },
+  removeFromPlan(id) {
+    const plan = app.state.plan;
+    plan.laneIds = plan.laneIds.filter((x) => x !== id);
+    if (plan.anchorId === id) plan.anchorId = plan.laneIds[0] || null;
+    delete plan.laneCache[id];
+    plan.result = null;
+    app.map.setDrive(null);
+    app.savePlan();
+    app.panel.refresh();
+  },
+  setStart(point) {
+    app.state.plan.start = point;
+    app.state.plan.result = null;
+    app.state.pickingStart = false;
+    app.map.setStart(point);
+    app.map.setDrive(null);
+    app.savePlan();
+    if (app.panel.view?.id === 'plan') app.panel.refresh();
+  },
+  clearPlan() {
+    app.state.plan = freshPlan();
+    app.map.setDrive(null);
+    app.map.setStart(null);
+    app.savePlan();
+    app.panel.refresh();
+  },
+  loadDrive(id) {
+    const d = app.drives.get(id);
+    if (!d) return;
+    const cache = {};
+    for (const l of d.lanes || []) cache[l.id] = l;
+    app.state.plan = { ...freshPlan(), start: d.start, laneIds: d.laneIds, laneCache: cache, budget: d.budget, name: d.name };
+    app.map.setStart(d.start);
+    app.savePlan();
+    app.openView('plan');
+    const coords = (d.lanes || []).flatMap((l) => l.coords);
+    if (coords.length) app.map.fitCoords(coords);
+  },
+};
+
+window.__glOfficialTile = (key, feats) => {
+  officialTiles.set(key, feats);
+  const byId = new Map();
+  for (const fs of officialTiles.values()) for (const f of fs) byId.set(f.id, f);
+  officialIndex = createOfficialIndex([...byId.values()]);
+  app.recompute();
+};
+function loadOfficialTiles(bbox) {
+  if (!officialMeta) return;
+  const available = new Set(officialMeta.tiles);
+  for (const key of tileKeysForBbox(bbox)) {
+    if (!available.has(key) || requestedTiles.has(key)) continue;
+    requestedTiles.add(key);
+    const s = document.createElement('script');
+    s.src = `data/official/tiles/${key}.js`;
+    s.onerror = () => requestedTiles.delete(key);
+    document.head.appendChild(s);
+  }
+}
+
+function contains(outer, inner) {
+  return outer && inner.s >= outer.s && inner.n <= outer.n && inner.w >= outer.w && inner.e <= outer.e;
+}
+
+function updateStatus() {
+  if (!shouldLoad(app.map.zoom())) return setStatus(lanes.size ? 'Zoom in to load more lanes' : 'Zoom in to see lanes');
+  const b = app.map.bbox();
+  const inView = app.allLanes().filter((l) => l.coords.some(([lon, lat]) => lat >= b.s && lat <= b.n && lon >= b.w && lon <= b.e));
+  const c = inView.reduce((a, l) => ((a[l.legal.status] += 1), a), { green: 0, amber: 0, red: 0 });
+  setStatus(inView.length ? `${c.green} legal · ${c.amber} check first · ${c.red} closed` : 'No recorded lanes here');
+}
+
+async function loadLanes() {
+  if (!shouldLoad(app.map.zoom())) { updateStatus(); bus.emit('lanes-updated'); return; }
+  if (loading) { pendingReload = true; return; }
+  const box = app.map.bbox();
+  if (contains(loadedBox, box)) { updateStatus(); bus.emit('lanes-updated'); return; }
+  const padLat = (box.n - box.s) * 0.25;
+  const padLon = (box.e - box.w) * 0.25;
+  const big = { s: box.s - padLat, n: box.n + padLat, w: box.w - padLon, e: box.e + padLon };
+  loading = true;
+  setStatus('Loading lanes…');
+  loadOfficialTiles(big);
+  const r = await fetchLanes(big, app.state.settings, window.fetch.bind(window), ctx());
+  loading = false;
+  if (pendingReload) { pendingReload = false; setTimeout(loadLanes, 0); }
+  if (r.error) { setStatus(r.message, true); return; }
+  if (lanes.size + r.lanes.length > MAX_LANES) lanes.clear();
+  for (const l of r.lanes) lanes.set(l.id, enrichLane(l, app.state.settings, ctx()));
+  officialOnlyCache = null;
+  loadedBox = big;
+  app.redraw();
+  updateStatus();
+  bus.emit('lanes-updated');
+  if (app.panel.view?.id === 'list' || app.panel.view?.id === 'plan') app.panel.refresh();
+}
+
+app.panel = createPanel(app);
+app.map = createMap('map', {
+  onMoveEnd: debounce(loadLanes, 600),
+  onLaneClick: (id) => app.openLane(id),
+  onError: (msg) => {
+    if (mapErrorShown) return;
+    if (/Failed to fetch|NetworkError|Load failed|AJAXError|status 0/i.test(msg)) {
+      mapErrorShown = true;
+      showProblem('The map couldn\'t reach the internet. Check you\'re online, and open the app directly in Chrome or Edge (not in a preview).');
+    }
+  },
+  onMapClick: (p) => {
+    if (app.state.pickingStart) { app.setStart({ ...p, label: 'Picked on map' }); toast('Start point set'); app.openView('plan'); }
+  },
+});
+app.map.map.on('style.load', () => {
+  app.redraw();
+  const plan = app.state.plan;
+  if (plan.result) app.map.setDrive(plan.result);
+});
+app.map.map.on('load', () => {
+  if (initial.base !== 'road') { app.map.setBase(initial.base); renderLayers(); }
+  if (app.state.plan.start) app.map.setStart(app.state.plan.start);
+});
+app.map.map.on('geolocate', (e) => { app.state.lastPosition = { lat: e.coords.latitude, lon: e.coords.longitude }; });
+
+app.recorder = createRecorder(app);
+createTopbar(app);
+if (app.tracks.current()?.points?.length) setTimeout(() => toast('You have an unfinished recording – open Drive to carry on or save it', 6000), 1200);
+createChips(document.getElementById('chips'), app);
+
+// Base map buttons
+const layers = document.getElementById('layers');
+function renderLayers() {
+  layers.innerHTML = Object.entries(app.map.bases)
+    .map(([k, label]) => `<button type="button" data-base="${k}" class="${k === app.map.base ? 'active' : ''}">${esc(label)}</button>`).join('');
+}
+renderLayers();
+layers.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-base]');
+  if (!b) return;
+  app.map.setBase(b.dataset.base);
+  renderLayers();
+  app.saveSettings();
+});
+const legend = document.getElementById('legend');
+document.getElementById('legend-toggle').addEventListener('click', (e) => {
+  legend.classList.toggle('hidden');
+  e.currentTarget.setAttribute('aria-expanded', String(!legend.classList.contains('hidden')));
+});
+
+function updateSavedCount() {
+  const n = app.store.list().length;
+  document.getElementById('saved-count').textContent = n ? String(n) : '';
+}
+bus.on('saved-changed', () => { updateSavedCount(); app.redraw(); if (app.panel.view?.id === 'saved') app.panel.refresh(); });
+bus.on('filters-changed', () => { updateStatus(); if (app.panel.view?.id === 'list') app.panel.refresh(); });
+bus.on('panel-closed', () => { app.state.selectedId = null; app.redraw(); });
+updateSavedCount();
+
+// Seasonal TROs depend on the date: re-check when the day changes.
+let lastDay = new Date().toDateString();
+setInterval(() => {
+  const d = new Date().toDateString();
+  if (d !== lastDay) { lastDay = d; app.recompute(); }
+}, 10 * 60 * 1000);
+
+if (!officialMeta) setTimeout(() => toast('Council data not installed yet – see Settings to make lanes show green', 6000), 1500);
+else if ((Date.now() - Date.parse(officialMeta.rebuilt || officialMeta.generated)) / 864e5 > 45) {
+  setTimeout(() => toast(`Council data is from ${officialMeta.generated} – refresh it (see Settings)`, 6000), 1500);
+}
+
+// Installable + offline when hosted over https (service workers can't run from a file on disk).
+app.hosted = location.protocol === 'https:' || location.hostname === 'localhost';
+if (app.hosted && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+window.greenlanes = app; // handy for checking things in the browser console
