@@ -5,6 +5,7 @@ import { STATUS_TEXT } from '../lib/legal.js';
 import { difficulty, capability, interestScore, CAPABILITY_CHOICES } from '../lib/attributes.js';
 import { toGpx, wazeUrl, googleLegUrl } from '../lib/planner.js';
 import { savePhoto, getPhotoUrl, deletePhoto } from '../lib/photos.js';
+import { videosForLane } from '../lib/videos.js';
 
 const CHECKS = {
   green: 'Confirmed in council data. TRO data here is incomplete – still look for closure signs on site.',
@@ -44,6 +45,7 @@ export function laneView(app, lane, { fromPaste = false } = {}) {
       const interest = interestScore(lane, meta.rating);
       const inPlan = app.state.plan.laneIds.includes(lane.id);
       const here = app.state.plan.start || app.state.lastPosition;
+      const vids = videosForLane(lane, app.videos || []);
 
       el.innerHTML = `
         <div class="lane-head">
@@ -98,6 +100,12 @@ export function laneView(app, lane, { fromPaste = false } = {}) {
           <button type="button" data-act="gpx">GPX</button>
           <a href="${esc(links(end.lat, end.lon).wazeNav)}" target="_blank" rel="noopener">Waze → other end</a>
         </div>
+
+        ${vids.length ? `<h3>Videos &amp; write-ups</h3>${vids.slice(0, 8).map((v) => `
+          <a class="video-item" href="${esc(v.url)}" target="_blank" rel="noopener nofollow">
+            ${v.youtubeId ? `<img src="https://i.ytimg.com/vi/${esc(v.youtubeId)}/mqdefault.jpg" alt="" loading="lazy">` : '<span class="video-noimg">✎</span>'}
+            <span><strong>${esc(v.title)}</strong><span class="small muted">${esc(v.channel)}${v.published ? ' · ' + esc(v.published) : ''}</span>${v.summary ? `<span class="small">${esc(v.summary)}</span>` : ''}</span>
+          </a>`).join('')}<p class="muted small">Filmed by others on the day – conditions and legal status may have changed since.</p>` : ''}
 
         ${lane.tros?.length ? `<h3>TROs found</h3>${lane.tros.map((tr) => `
           <div class="tro-item">${esc(tr.name)} – ${esc(tr.type)}${tr.season ? ' (' + esc(tr.season) + ')' : ''}${tr.applies_to ? ', ' + esc(tr.applies_to) : ''}

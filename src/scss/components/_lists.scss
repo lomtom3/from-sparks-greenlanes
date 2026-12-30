@@ -7,3 +7,16 @@
 .result { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; background: #fff; border: 0; border-bottom: 1px solid $sand; padding: 0.55rem 0.5rem; cursor: pointer; font: inherit;
   &:hover { background: lighten($sand, 12%); } .kind { @include heading; font-size: 0.6rem; color: $mud; background: $sand; border-radius: 4px; padding: 0.1rem 0.35rem; flex: none; } }
 .section-tabs { display: flex; gap: 4px; margin-bottom: 0.7rem; button { flex: 1; @include heading; font-size: 0.72rem; padding: 0.45rem; border: 2px solid $sand; background: #fff; border-radius: 8px; cursor: pointer; &.active { background: $ink; color: $cream; border-color: $ink; } } }
+
+.top10-btn { width: 100%; margin-bottom: 8px; }
+.top10-item { border-bottom: 1px solid #D9CBA4; padding: 8px 0; p { margin: 4px 0; } }
+.top10-go {
+  display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; cursor: pointer; padding: 0; font: inherit; color: inherit;
+  .rank { flex: 0 0 34px; height: 34px; border-radius: 50%; background: #2F5A3C; color: #FFB000; display: grid; place-items: center; font-family: Oswald, sans-serif; font-size: 1.1rem; }
+  strong { display: block; }
+}
+.video-item {
+  display: flex; gap: 10px; align-items: flex-start; text-decoration: none; color: inherit; padding: 6px 0; border-bottom: 1px solid #D9CBA4;
+  img, .video-noimg { flex: 0 0 112px; width: 112px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #5B4632; display: grid; place-items: center; color: #FFB000; }
+  > span { display: flex; flex-direction: column; gap: 2px; }
+}

@@ -5,6 +5,7 @@ import { esc } from './lib/util.js';
 import { validatePost, renderBody, sortIndex } from './lib/journal.js';
 import { decode, unpackDrive } from './lib/share.js';
 import { laneLengthKm } from './lib/attributes.js';
+import { cleanTop10 } from './lib/videos.js';
 
 const root = document.getElementById('journal');
 const fmtDate = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -17,6 +18,8 @@ async function getJson(url) {
 
 async function showList() {
   document.title = 'Lanes Journal · From Sparks GreenLanes';
+  let top = null;
+  try { top = cleanTop10(await getJson('videos/top10.json')); } catch { /* not researched yet */ }
   let list = [];
   try { list = sortIndex((await getJson('posts/index.json')).filter((e) => e && e.slug && e.title && e.date)); } catch { /* no posts yet */ }
   root.innerHTML = `
@@ -24,6 +27,9 @@ async function showList() {
       <h1>Lanes Journal</h1>
       <p>Green laning and 4x4 trips around England and Wales – what we drove, how it went, and the route so you can plan your own.</p>
     </section>
+    ${top ? `<section class="j-top10"><h2>Top 10 lanes in Britain</h2><p class="j-meta">Most popular in public videos and articles${top.updated ? ` · updated ${esc(fmtDate(top.updated))}` : ''} – popular doesn't mean open, check before you go</p>
+      <ol>${top.lanes.map((l) => `<li><strong>${esc(l.name)}</strong> <span class="j-meta">${esc(l.area)}</span>${l.why ? `<br><span>${esc(l.why)}</span>` : ''}${l.status ? `<br><em>${esc(l.status)}</em>` : ''}<br><a href="index.html#at=${l.lat.toFixed(5)},${l.lon.toFixed(5)}">See it on the map</a></li>`).join('')}</ol></section>` : ''}
+    <h2 class="j-section">Trip write-ups</h2>
     ${list.length ? `<div class="j-grid">${list.map((e) => `
       <a class="j-card" href="journal.html?p=${encodeURIComponent(e.slug)}">
         ${e.thumb && /^data:image\/jpeg;base64,/.test(e.thumb) ? `<img src="${e.thumb}" alt="">` : '<div class="j-noimg">✦</div>'}

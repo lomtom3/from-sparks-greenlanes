@@ -12,6 +12,7 @@ import { createTrackStore } from './lib/tracks.js';
 import { createReportStore } from './lib/reports.js';
 import { createTopbar } from './chrome/topbar.js';
 import { readHash } from './lib/share.js';
+import { cleanTop10 } from './lib/videos.js';
 import { createWeatherStore, laneCell, laneConditions, MAX_DAY } from './lib/weather.js';
 import { requireTerms } from './components/terms.js';
 import { incomingDriveView, incomingTransferView } from './components/share-view.js';
@@ -113,6 +114,8 @@ const app = {
   tracks: createTrackStore(window.localStorage),
   reports: createReportStore(window.localStorage),
   weather: createWeatherStore(),
+  videos: [],
+  top10: null,
   troCount: tros.length,
   officialMeta,
   saveSettings() { writeJson(SETTINGS_KEY, { settings: app.state.settings, filters: app.state.filters, base: app.map?.base }); },
@@ -392,8 +395,23 @@ else if ((Date.now() - Date.parse(officialMeta.rebuilt || officialMeta.generated
 app.hosted = location.protocol === 'https:' || location.hostname === 'localhost';
 if (app.hosted && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+// Published videos/write-ups matched to lanes, and the Top 10 (built by the research runs).
+if (location.protocol !== 'file:') {
+  fetch('videos/index.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (Array.isArray(d?.videos)) { app.videos = d.videos; if (app.panel.view?.id === 'lane') app.refreshView(); }
+  }).catch(() => {});
+  fetch('videos/top10.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((d) => { app.top10 = cleanTop10(d); }).catch(() => {});
+}
+
 // Links from someone else (#drive=…) or from your other device (#transfer=…).
 async function handleHash() {
+  const at = /^#at=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(location.hash);
+  if (at) {
+    const lat = +at[1], lon = +at[2];
+    if (lat > 49.8 && lat < 61 && lon > -8.7 && lon < 2) app.map.map.jumpTo({ center: [lon, lat], zoom: 14 });
+    history.replaceState(null, '', location.pathname + location.search);
+    return;
+  }
   if (!/^#(drive|transfer)=/.test(location.hash)) return;
   try {
     const r = await readHash(location.hash);

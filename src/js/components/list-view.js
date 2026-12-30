@@ -47,6 +47,7 @@ export function listView(app, mode = { kind: 'area' }) {
       const counts = items.reduce((a, x) => ((a[x.lane.legal.status] += 1), a), { green: 0, amber: 0, red: 0 });
 
       el.innerHTML = `
+        ${mode.kind === 'area' ? '<button type="button" class="btn-secondary top10-btn" data-top10>★ Top 10 lanes in Britain</button>' : ''}
         <div class="list-tools">
           <span class="grow small"><span class="dot green"></span> ${counts.green} &nbsp;<span class="dot amber"></span> ${counts.amber} &nbsp;<span class="dot red"></span> ${counts.red}</span>
           <select data-sort aria-label="Sort">
@@ -62,8 +63,37 @@ export function listView(app, mode = { kind: 'area' }) {
         ${mode.kind !== 'area' ? '<p class="muted small">Pick the right one, check it on satellite/Street View, then save it.</p>' : ''}`;
       el.querySelector('[data-sort]').addEventListener('change', (e) => { sort = e.target.value; app.panel.refresh(); });
       el.addEventListener('click', (e) => {
+        if (e.target.closest('[data-top10]')) return app.panel.open(top10View(app), { push: true });
         const b = e.target.closest('[data-lane]');
         if (b) app.openLane(b.dataset.lane, { fit: true, push: true, fromPaste: mode.kind !== 'area' });
+      });
+    },
+  };
+}
+
+/** The Top 10 most popular lanes, from public videos and articles; tap to fly there. */
+export function top10View(app) {
+  return {
+    id: 'top10',
+    title: 'Top 10 lanes in Britain',
+    render(el) {
+      const t = app.top10;
+      if (!t) { el.innerHTML = '<p class="empty">The Top 10 is being researched – check back soon.</p>'; return; }
+      el.innerHTML = `
+        <p class="small">Ranked by how popular they are in public videos and articles${t.updated ? ` (updated ${esc(t.updated)})` : ''}. Popular doesn't mean open: tap one to see its status on the map today.</p>
+        ${t.lanes.map((l) => `
+          <div class="top10-item">
+            <button type="button" class="top10-go" data-go="${l.rank - 1}"><span class="rank">${l.rank}</span><span><strong>${esc(l.name)}</strong><span class="small muted">${esc(l.area)}</span></span></button>
+            ${l.why ? `<p class="small">${esc(l.why)}</p>` : ''}
+            ${l.status ? `<p class="small check-first">${esc(l.status)}</p>` : ''}
+            ${l.sources.length ? `<p class="small">${l.sources.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener nofollow">source ${i + 1}</a>`).join(' · ')}</p>` : ''}
+          </div>`).join('')}`;
+      el.addEventListener('click', (e) => {
+        const g = e.target.closest('[data-go]');
+        if (!g) return;
+        const l = t.lanes[+g.dataset.go];
+        app.map.map.flyTo({ center: [l.lon, l.lat], zoom: 14 });
+        if (window.matchMedia('(max-width: 720px)').matches) app.panel.peek();
       });
     },
   };
