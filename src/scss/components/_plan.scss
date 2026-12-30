@@ -14,3 +14,14 @@
 .big { font-size: 1rem !important; padding: 0.9rem 1rem !important; }
 .status-block.none { background: $steel; }
 .live-status { font-size: 1.05rem; .status-title { font-size: 1.15rem; } }
+
+// QR code for moving saved lanes to another device
+.qr {
+  background: #fff;
+  padding: 8px;
+  border-radius: 8px;
+  max-width: 320px;
+  margin: 12px auto;
+
+  svg { display: block; width: 100%; height: auto; }
+}

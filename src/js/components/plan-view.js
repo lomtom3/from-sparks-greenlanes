@@ -1,4 +1,5 @@
 // Plan a drive: start point, time budget, lanes (yours + suggested similar ones), road legs, nav links, GPX.
+import { shareDrive } from './share-view.js';
 import { esc, toast } from '../lib/util.js';
 import { suggestLanes, autoFill, buildDrive, laneMinutes, googleLegUrl, wazeUrl, toGpx, driveWarnings } from '../lib/planner.js';
 import { laneCard } from './list-view.js';
@@ -87,6 +88,7 @@ export function planView(app) {
               <button type="button" class="btn-secondary" data-act="gpx">Download GPX</button>
               <input class="grow" style="min-width:120px;font:inherit;padding:.45rem;border:2px solid #D9CBA4;border-radius:8px" data-name value="${esc(plan.name || '')}" placeholder="Name this drive">
               <button type="button" class="btn" data-act="savedrive">Save drive</button>
+              <button type="button" class="btn-secondary" data-act="share">Share drive</button>
             </div>
             <div class="row mt"><button type="button" class="btn-secondary" data-act="offline" ${app.hosted ? '' : 'disabled title="Works once the app is hosted online"'}>Download maps for this drive</button>
               <span class="small muted">${app.hosted ? 'Road map and council data for this area, for places with no signal. Your planned lanes are already saved.' : 'Available when the app is hosted online.'}</span></div>` : ''}
@@ -160,6 +162,9 @@ export function planView(app) {
             app.emit('saved-changed');
             break;
           }
+          case 'share':
+            shareDrive(app, { name: plan.name || 'GreenLanes drive', start: plan.start, laneIds: plan.laneIds, lanes, budget: plan.budget });
+            break;
           case 'trim': {
             // Drop lanes from the end of the drive (never the first one you chose) until it fits, then rebuild.
             b.disabled = true; b.textContent = 'Trimming…';

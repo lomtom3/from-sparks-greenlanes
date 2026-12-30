@@ -1,6 +1,7 @@
 // Settings: vehicle, lane speed, backups and data credits.
 import { esc, toast } from '../lib/util.js';
 import { download } from './lane-view.js';
+import { transferView } from './share-view.js';
 
 export function settingsView(app) {
   return {
@@ -19,6 +20,10 @@ export function settingsView(app) {
           <div class="field"><label>Weight in tonnes, loaded</label><input type="number" step="0.1" min="0.5" max="7.5" name="vehicleWeight" value="${esc(s.vehicleWeight)}"></div>
           <button class="btn" type="submit">Save vehicle</button>
         </form>
+
+        <h3>Move to your phone or another device</h3>
+        <p class="small">Copies your saved lanes, notes and drives across with a QR code or a link – no account needed.</p>
+        <div class="row"><button type="button" class="btn-secondary" data-act="transfer">Show QR code / send link</button></div>
 
         <h3>Backup</h3>
         <p class="small">Saved lanes and drives live in this browser. Export a backup file now and then and keep it in Google Drive.</p>
@@ -46,6 +51,7 @@ export function settingsView(app) {
         s.vehicleSet = true;
         app.saveSettings(); app.recompute(); toast('Settings saved');
       });
+      el.querySelector('[data-act=transfer]').addEventListener('click', () => app.panel.open(transferView(app), { push: true }));
       el.querySelector('[data-act=export]').addEventListener('click', () => {
         const data = { app: 'fromsparks-greenlanes', version: 1, exportedAt: new Date().toISOString(), lanes: JSON.parse(app.store.exportJson()), drives: app.drives.exportAll() };
         download(`greenlanes-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), 'application/json');

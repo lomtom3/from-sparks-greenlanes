@@ -11,6 +11,8 @@ import { driveView, createRecorder } from './components/drive-view.js';
 import { createTrackStore } from './lib/tracks.js';
 import { createReportStore } from './lib/reports.js';
 import { createTopbar } from './chrome/topbar.js';
+import { readHash } from './lib/share.js';
+import { incomingDriveView, incomingTransferView } from './components/share-view.js';
 import { createStore } from './lib/storage.js';
 import { createDriveStore } from './lib/drives.js';
 import { fetchLanes, shouldLoad, enrichLane, prepareTros } from './lib/overpass.js';
@@ -214,7 +216,9 @@ const app = {
   },
   loadDrive(id) {
     const d = app.drives.get(id);
-    if (!d) return;
+    if (d) app.loadSharedDrive(d);
+  },
+  loadSharedDrive(d) {
     const cache = {};
     for (const l of d.lanes || []) cache[l.id] = l;
     app.state.plan = { ...freshPlan(), start: d.start, laneIds: d.laneIds, laneCache: cache, budget: d.budget, name: d.name };
@@ -358,5 +362,24 @@ else if ((Date.now() - Date.parse(officialMeta.rebuilt || officialMeta.generated
 // Installable + offline when hosted over https (service workers can't run from a file on disk).
 app.hosted = location.protocol === 'https:' || location.hostname === 'localhost';
 if (app.hosted && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// Links from someone else (#drive=…) or from your other device (#transfer=…).
+async function handleHash() {
+  if (!/^#(drive|transfer)=/.test(location.hash)) return;
+  try {
+    const r = await readHash(location.hash);
+    if (r?.kind === 'drive') {
+      app.panel.open(incomingDriveView(app, r.drive));
+      const coords = r.drive.lanes.flatMap((l) => l.coords);
+      if (coords.length) app.map.fitCoords(coords);
+    } else if (r?.kind === 'transfer') app.panel.open(incomingTransferView(app, r));
+  } catch {
+    toast('That link looks broken or incomplete – ask for it to be sent again', 6000);
+  }
+  // Tidy the address so a refresh doesn't ask again.
+  history.replaceState(null, '', location.pathname + location.search);
+}
+window.addEventListener('hashchange', handleHash);
+handleHash();
 
 window.greenlanes = app; // handy for checking things in the browser console
