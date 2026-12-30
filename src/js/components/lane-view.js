@@ -2,7 +2,7 @@
 import { esc, km2mi, links, needsRecheck, toast } from '../lib/util.js';
 import { midpoint } from '../lib/geo.js';
 import { STATUS_TEXT } from '../lib/legal.js';
-import { difficulty } from '../lib/attributes.js';
+import { difficulty, capability, interestScore, CAPABILITY_CHOICES } from '../lib/attributes.js';
 import { toGpx, wazeUrl, googleLegUrl } from '../lib/planner.js';
 import { savePhoto, getPhotoUrl, deletePhoto } from '../lib/photos.js';
 
@@ -40,6 +40,8 @@ export function laneView(app, lane, { fromPaste = false } = {}) {
       const t = lane.tags || {};
       const s = lane.legal.status;
       const diff = difficulty(t);
+      const cap = capability(t, lane.report);
+      const interest = interestScore(lane, meta.rating);
       const inPlan = app.state.plan.laneIds.includes(lane.id);
       const here = app.state.plan.start || app.state.lastPosition;
 
@@ -48,6 +50,8 @@ export function laneView(app, lane, { fromPaste = false } = {}) {
           <div class="lane-sub">${esc(String(lane.ref || 'No route ref recorded').replace(/\|/g, ' '))}${lane.official && /[A-Za-z]{3,}/.test(lane.official.parish || '') ? ` · ${esc(lane.official.parish)}` : ''}${lane.official ? ` · ${esc((app.officialMeta?.authorities?.[lane.official.authority]?.name) || lane.official.authority)}` : ''} · ${lane.lengthKm.toFixed(1)} km / ${km2mi(lane.lengthKm).toFixed(1)} mi</div>
           <div class="badges">
             <span class="chip diff-${diff.level}" title="Estimated from map data">${diff.level === 'Unknown' ? 'Difficulty unknown' : esc(diff.level)}</span>
+            <span class="chip cap-${cap.code}" title="${cap.estimated ? 'Estimated from map data – add your own in the report below' : 'From your report'}">${esc(cap.label)}${cap.estimated && cap.code !== 'unknown' ? ' (est.)' : ''}</span>
+            <span class="chip" title="${esc(interest.why.join(', ') || 'Nothing stands out in the map data')}">Interest ${interest.score}/100</span>
             ${lane.boring?.boring ? '<span class="chip boring">Boring – basically a road</span>' : ''}
             ${lane.ford ? `<span class="chip ford">Ford${lane.report?.fordDepthCm ? ` ~${lane.report.fordDepthCm} cm` : ''}</span>` : ''}
             ${lane.report ? `<span class="chip">Your report ${esc(lane.report.date)}</span>` : ''}
@@ -64,6 +68,17 @@ export function laneView(app, lane, { fromPaste = false } = {}) {
           <ul>${lane.legal.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
         </div>
         <div class="check-first">${esc(CHECKS[s])}</div>
+        ${lane.weather ? `
+          <h3>Conditions ${esc(new Date(lane.weather.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }))}</h3>
+          <div class="badges">
+            ${lane.weather.ford === 'danger' ? '<span class="chip wx-danger">⚠ Ford: do not attempt</span>' : ''}
+            ${lane.weather.snow ? `<span class="chip wx-snow">❄ Snow ~${esc(lane.weather.snowCm)} cm</span>` : ''}
+            ${lane.weather.kind === 'wet' ? `<span class="chip wx-wet">💧 Wet – ${esc(lane.weather.wetMm)} mm rain</span>` : ''}
+            ${lane.weather.kind === 'dry' ? '<span class="chip">☀ Dry spell</span>' : ''}
+            ${lane.weather.damageRisk ? '<span class="chip wx-danger">Lane damage risk</span>' : ''}
+          </div>
+          ${lane.weather.notes.length ? `<ul class="small">${lane.weather.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+          <p class="muted small">Forecast from Open-Meteo${lane.ford ? '; flood warnings from the Environment Agency (England only)' : ''}. Weather never changes whether a lane is legal. Change the day with the date box above the map.</p>` : ''}
 
         <div class="action-row">
           <button type="button" class="primary" data-act="plan" ${s === 'red' ? 'disabled title="Closed lanes can\'t be added to a drive"' : ''}><span class="ico">⟲</span>${inPlan ? 'In plan' : 'Plan'}</button>
@@ -111,6 +126,7 @@ export function laneView(app, lane, { fromPaste = false } = {}) {
             <div class="field"><label>Weight limit (t)</label><input type="number" step="0.1" min="0.1" max="50" name="maxWeight" value="${esc(lane.report?.maxWeight ?? '')}" placeholder="weak bridge"></div>
             <div class="field"><label>Ford depth (cm)</label><input type="number" step="1" min="1" max="300" name="fordDepthCm" value="${esc(lane.report?.fordDepthCm ?? '')}" placeholder="if there's a ford"></div>
           </div>
+          <div class="field"><label>Vehicle it needs</label><select name="capability"><option value="">Not sure</option>${CAPABILITY_CHOICES.map(([c, l]) => `<option value="${c}" ${lane.report?.capability === c ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
           <label class="check"><input type="checkbox" name="scratchy" ${lane.report?.scratchy ? 'checked' : ''}> Scratchy / overgrown – paint damage likely</label>
           <label class="check"><input type="checkbox" name="ford" ${lane.report?.ford ? 'checked' : ''}> Has a ford / water splash</label>
           <div class="field"><label>What you saw</label><textarea name="rnotes" placeholder="Narrow gap between gateposts at the north end…">${esc(lane.report?.notes || '')}</textarea></div>
@@ -203,7 +219,7 @@ export function laneView(app, lane, { fromPaste = false } = {}) {
         const r = app.reports.save(lane.id, {
           minWidth: f.get('minWidth') || null, maxHeight: f.get('maxHeight') || null, maxWeight: f.get('maxWeight') || null,
           fordDepthCm: f.get('fordDepthCm') || null, scratchy: f.get('scratchy') === 'on', ford: f.get('ford') === 'on' || Boolean(f.get('fordDepthCm')),
-          notes: f.get('rnotes'), photoIds,
+          capability: f.get('capability') || '', notes: f.get('rnotes'), photoIds,
         });
         if (!r) return toast('Couldn\'t save – storage is full');
         if (!app.store.has(lane.id)) app.store.save(lane, {}); // keep the lane so the report has a home

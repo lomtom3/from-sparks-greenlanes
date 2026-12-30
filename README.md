@@ -78,3 +78,13 @@ Phones can't open the app from your laptop's folder, so it needs a web address. 
 4. Open the **Actions** tab and wait for **Publish GreenLanes** to go green (about 5 minutes – it downloads the council data itself). It re-runs on the 1st of every month to refresh the data.
 5. Your app is at `https://YOUR-USERNAME.github.io/greenlanes/`. On an iPhone: open it in Safari → Share → **Add to Home Screen**. On Android: Chrome ⋮ → **Install app**.
 6. Before a drive with no signal: build the drive, then press **Download maps for this drive**.
+
+## Lanes Journal (public trip write-ups)
+
+The journal is at `journal.html` on the site (✎ Journal in the app's top bar).
+
+To write a post: build a drive in **Plan**, press **Write journal post**, add a title, write-up and photos, then **Download post file**. Put the file in `web/posts/`, run `node data-pipeline/build-journal.mjs` (updates the list of posts), then commit and push. Posts are public: only include lanes you've driven legally and nothing private.
+
+## Terms of use
+
+Visitors must accept the terms (src/js/components/terms.js) before using the map. Changing `TERMS_VERSION` makes everyone accept again.

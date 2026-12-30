@@ -17,6 +17,7 @@ export function createReportStore(storage) {
       const clean = {
         minWidth: num(r.minWidth, 0.5, 10), maxHeight: num(r.maxHeight, 0.5, 10), maxWeight: num(r.maxWeight, 0.1, 50),
         scratchy: Boolean(r.scratchy), ford: Boolean(r.ford), fordDepthCm: num(r.fordDepthCm, 1, 300),
+        capability: ['standard', 'at', 'lift', 'winch'].includes(r.capability) ? r.capability : '',
         notes: String(r.notes || '').slice(0, 2000),
         photoIds: Array.isArray(r.photoIds) ? r.photoIds.map(String).slice(0, 20) : [],
         date: /^\d{4}-\d{2}-\d{2}$/.test(patch.date || '') ? patch.date : new Date().toISOString().slice(0, 10),

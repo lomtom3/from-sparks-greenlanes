@@ -6,3 +6,9 @@
     &.on { background: $ink; color: $cream; border-color: $ink; }
     &.off { opacity: 0.55; text-decoration: line-through; } }
 }
+
+.chip-select {
+  font: inherit; font-size: .78rem; padding: .3rem .4rem;
+  border: 2px solid #D9CBA4; border-radius: 999px; background: #F6F0E2; color: #1E1C19;
+  flex: 0 0 auto;
+}

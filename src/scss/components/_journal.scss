@@ -1,0 +1,43 @@
+// Lanes Journal (public blog pages)
+body.journal-page {
+  background: #F6F0E2; color: #1E1C19; font-family: Inter, system-ui, sans-serif;
+  overflow: auto; height: auto; min-height: 100vh;
+}
+.j-header {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 20px; background: #1E1C19; color: #F6F0E2;
+  .brand { color: #F6F0E2; text-decoration: none; font-family: Oswald, sans-serif; font-size: 1.3rem; letter-spacing: .04em; text-transform: uppercase; }
+  .spark { color: #FFB000; margin-right: 6px; }
+  nav { display: flex; gap: 14px; align-items: center; }
+  nav a { color: #D9CBA4; text-decoration: none; font-size: .9rem; }
+  nav a.btn { color: #fff; }
+}
+.j-main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 40px; }
+.j-hero { padding: 24px 0 16px; h1 { font-family: Oswald, sans-serif; font-size: 2.4rem; margin: 0 0 6px; color: #2F5A3C; text-transform: uppercase; } p { max-width: 640px; font-size: 1.05rem; } }
+.j-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+.j-card {
+  display: flex; flex-direction: column; background: #fff; border-radius: 12px; overflow: hidden; text-decoration: none; color: inherit;
+  border: 2px solid #D9CBA4; transition: transform .15s;
+  &:hover { transform: translateY(-2px); }
+  img, .j-noimg { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; }
+  .j-noimg { display: grid; place-items: center; background: #5B4632; color: #FFB000; font-size: 2rem; }
+  h2 { font-family: Oswald, sans-serif; font-size: 1.3rem; margin: 4px 0 6px; color: #1E1C19; }
+  p { margin: 0 0 6px; font-size: .92rem; }
+}
+.j-card-body { padding: 12px 14px 14px; }
+.j-meta { font-size: .8rem; color: #6B7040; text-transform: uppercase; letter-spacing: .04em; }
+.j-post {
+  max-width: 760px; margin: 0 auto;
+  h1 { font-family: Oswald, sans-serif; font-size: 2.2rem; margin: 4px 0 16px; color: #2F5A3C; }
+  h2 { font-family: Oswald, sans-serif; color: #5B4632; margin-top: 28px; }
+}
+.j-back { display: inline-block; margin-bottom: 12px; color: #2F5A3C; }
+.j-cover { margin: 0 0 20px; img { width: 100%; max-height: 520px; object-fit: cover; border-radius: 12px; display: block; } }
+figcaption { font-size: .85rem; color: #5E6A72; margin-top: 4px; }
+.j-body { font-size: 1.05rem; line-height: 1.65; }
+.j-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 20px 0;
+  figure { margin: 0; } img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; display: block; } }
+.j-route .btn { display: inline-block; margin-top: 12px; text-decoration: none; }
+.j-map { height: 380px; border-radius: 12px; overflow: hidden; border: 2px solid #D9CBA4; margin: 10px 0; }
+.j-footer { max-width: 1100px; margin: 0 auto; padding: 20px; font-size: .85rem; border-top: 2px solid #D9CBA4; }

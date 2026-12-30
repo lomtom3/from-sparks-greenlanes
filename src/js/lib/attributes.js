@@ -70,3 +70,53 @@ export function difficulty(tags = {}) {
 export function hasFord(tags = {}) {
   return ['yes', 'stepping_stones', 'boat'].includes(tags.ford) || tags.ford === 'seasonal';
 }
+
+const CAPABILITY = [
+  { code: 'standard', label: 'Suits a standard 4x4' },
+  { code: 'standard', label: 'Suits a standard 4x4' },
+  { code: 'at', label: 'Standard 4x4 on all-terrain tyres' },
+  { code: 'lift', label: 'Needs a lift and mud tyres' },
+  { code: 'winch', label: 'Needs a winch and recovery kit' },
+];
+export const CAPABILITY_CHOICES = [
+  ['standard', 'Suits a standard 4x4'], ['at', 'Standard 4x4 on all-terrain tyres'],
+  ['lift', 'Needs a lift and mud tyres'], ['winch', 'Needs a winch and recovery kit'],
+];
+
+/**
+ * What vehicle a lane suits. Your own report wins; otherwise it's estimated from the map difficulty.
+ * @returns {{code:string, label:string, estimated:boolean}}
+ */
+export function capability(tags = {}, report = null) {
+  const own = CAPABILITY_CHOICES.find(([c]) => c === report?.capability);
+  if (own) return { code: own[0], label: own[1], estimated: false };
+  const d = difficulty(tags);
+  if (d.score === null) return { code: 'unknown', label: 'Vehicle needed: unknown', estimated: true };
+  return { ...CAPABILITY[d.score], estimated: true };
+}
+
+const SOFT = ['grass', 'dirt', 'earth', 'ground', 'mud', 'unpaved', 'sand', 'grass_paver'];
+
+/**
+ * How interesting a lane looks, 0–100, with the reasons. Long, unsurfaced, a ford, a bit of challenge
+ * and your own star rating push it up; "boring" (basically a road) pulls it right down.
+ * Views/climb aren't in the map data yet, so they don't count.
+ */
+export function interestScore(lane, rating = 0) {
+  const t = lane.tags || {};
+  const why = [];
+  let s = 0;
+  const km = lane.lengthKm ?? laneLengthKm(lane.coords || []);
+  const lenPts = Math.min(30, Math.round(km * 7.5)); // 4 km+ = full marks
+  s += lenPts;
+  if (km >= 2) why.push(`${km.toFixed(1)} km long`);
+  if (lane.ford ?? hasFord(t)) { s += 20; why.push('ford'); }
+  const d = difficulty(t);
+  if (d.score === 2 || d.score === 3) { s += 15; why.push(`${d.level.toLowerCase()} going`); }
+  else if (d.score === 4) { s += 10; why.push('severe'); }
+  if (SOFT.includes(t.surface) || ['grade3', 'grade4', 'grade5'].includes(t.tracktype)) { s += 15; why.push('unsurfaced'); }
+  if (Number(rating) > 0) { s += Math.round(Number(rating) * 4); why.push(`your ${rating}★`); }
+  const boring = lane.boring?.boring ?? boringScore(t).boring;
+  if (boring) { s = Math.round(s * 0.3); why.push('mostly a road'); }
+  return { score: Math.max(0, Math.min(100, s)), why };
+}

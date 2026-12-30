@@ -2,6 +2,7 @@
 import { esc, toast } from '../lib/util.js';
 import { download } from './lane-view.js';
 import { transferView } from './share-view.js';
+import { termsView } from './terms.js';
 
 export function settingsView(app) {
   return {
@@ -38,8 +39,11 @@ export function settingsView(app) {
         <p class="small">Only lanes the council's data lists as a BOAT (with data under 2 years old and no TRO found) show green. Councils with no open data, and UCRs, stay amber – check them yourself.</p>
         <p class="small">TROs: ${app.troCount} entries from national park and council pages. A lane with no TRO listed is <strong>not</strong> proof it's open.</p>
 
+        <h3>Terms</h3>
+        <p class="small"><button type="button" class="btn-secondary" data-act="terms">Read the terms of use</button></p>
+
         <h3>Credits</h3>
-        <p class="small muted">Lane data © OpenStreetMap contributors (ODbL). Council rights-of-way data under the Open Government Licence via rowmaps.com – see web/data/official/ATTRIBUTION.txt. Base maps: OpenFreeMap, OpenTopoMap. Routing: OSRM. Place search: Nominatim.</p>`;
+        <p class="small muted">Lane data © OpenStreetMap contributors (ODbL). Council rights-of-way data under the Open Government Licence via rowmaps.com – see web/data/official/ATTRIBUTION.txt. Base maps: OpenFreeMap, OpenTopoMap. Routing: OSRM. Place search: Nominatim. Weather: Open-Meteo. Flood warnings: Environment Agency (contains public sector information licensed under the Open Government Licence).</p>`;
       el.querySelector('[data-settings]').addEventListener('submit', (e) => {
         e.preventDefault();
         const f = new FormData(e.target);
@@ -51,6 +55,7 @@ export function settingsView(app) {
         s.vehicleSet = true;
         app.saveSettings(); app.recompute(); toast('Settings saved');
       });
+      el.querySelector('[data-act=terms]').addEventListener('click', () => app.panel.open(termsView(), { push: true }));
       el.querySelector('[data-act=transfer]').addEventListener('click', () => app.panel.open(transferView(app), { push: true }));
       el.querySelector('[data-act=export]').addEventListener('click', () => {
         const data = { app: 'fromsparks-greenlanes', version: 1, exportedAt: new Date().toISOString(), lanes: JSON.parse(app.store.exportJson()), drives: app.drives.exportAll() };

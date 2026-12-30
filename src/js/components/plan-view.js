@@ -1,5 +1,6 @@
 // Plan a drive: start point, time budget, lanes (yours + suggested similar ones), road legs, nav links, GPX.
 import { shareDrive } from './share-view.js';
+import { postView } from './post-view.js';
 import { esc, toast } from '../lib/util.js';
 import { suggestLanes, autoFill, buildDrive, laneMinutes, googleLegUrl, wazeUrl, toGpx, driveWarnings } from '../lib/planner.js';
 import { laneCard } from './list-view.js';
@@ -65,6 +66,8 @@ export function planView(app) {
           ${sugg.length ? sugg.map((x) => `<div class="row">${laneCard(x.lane, { meta: metaOf(x.lane.id), extra: ` · ${x.km.toFixed(1)} km away` }).replace('class="lane-card"', 'class="lane-card grow"')}<button type="button" class="btn-secondary" data-add="${esc(x.lane.id)}">＋</button></div>`).join('')
             : '<p class="empty">No similar lanes loaded nearby. Pan the map around this area (zoomed in) to load more, or untick the filters.</p>'}` : ''}
 
+        ${lanes.some((l) => l.weather?.ford === 'danger') ? `<div class="warn-box danger"><strong>Flood warning near a ford on this drive:</strong> ${lanes.filter((l) => l.weather?.ford === 'danger').map((l) => esc(l.name || l.ref || 'Unnamed lane')).join(', ')}. Do not attempt the ford – pick another lane or another day.</div>` : ''}
+        ${lanes.some((l) => l.weather?.damageRisk) ? `<div class="warn-box"><strong>Soft lanes after heavy rain:</strong> ${lanes.filter((l) => l.weather?.damageRisk).map((l) => esc(l.name || l.ref || 'Unnamed lane')).join(', ')} – high risk of damaging them. Consider swapping them out.</div>` : ''}
         ${warn.blocked.length ? `<div class="warn-box danger"><strong>Closed lanes in this drive:</strong><ul>${warn.blocked.map((l) => `<li>${esc(l.name || l.ref || 'Unnamed')}</li>`).join('')}</ul>Remove them before driving.</div>` : ''}
 
         ${r ? `
@@ -89,6 +92,7 @@ export function planView(app) {
               <input class="grow" style="min-width:120px;font:inherit;padding:.45rem;border:2px solid #D9CBA4;border-radius:8px" data-name value="${esc(plan.name || '')}" placeholder="Name this drive">
               <button type="button" class="btn" data-act="savedrive">Save drive</button>
               <button type="button" class="btn-secondary" data-act="share">Share drive</button>
+              <button type="button" class="btn-secondary" data-act="post">Write journal post</button>
             </div>
             <div class="row mt"><button type="button" class="btn-secondary" data-act="offline" ${app.hosted ? '' : 'disabled title="Works once the app is hosted online"'}>Download maps for this drive</button>
               <span class="small muted">${app.hosted ? 'Road map and council data for this area, for places with no signal. Your planned lanes are already saved.' : 'Available when the app is hosted online.'}</span></div>` : ''}
@@ -162,6 +166,9 @@ export function planView(app) {
             app.emit('saved-changed');
             break;
           }
+          case 'post':
+            app.panel.open(postView(app, { name: plan.name || '', start: plan.start, laneIds: plan.laneIds, lanes, budget: plan.budget }, r), { push: true });
+            break;
           case 'share':
             shareDrive(app, { name: plan.name || 'GreenLanes drive', start: plan.start, laneIds: plan.laneIds, lanes, budget: plan.budget });
             break;

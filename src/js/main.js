@@ -12,6 +12,8 @@ import { createTrackStore } from './lib/tracks.js';
 import { createReportStore } from './lib/reports.js';
 import { createTopbar } from './chrome/topbar.js';
 import { readHash } from './lib/share.js';
+import { createWeatherStore, laneCell, laneConditions, MAX_DAY } from './lib/weather.js';
+import { requireTerms } from './components/terms.js';
 import { incomingDriveView, incomingTransferView } from './components/share-view.js';
 import { createStore } from './lib/storage.js';
 import { createDriveStore } from './lib/drives.js';
@@ -35,6 +37,8 @@ function loadSettings() {
   const filters = { ...DEFAULT_FILTERS };
   for (const k of Object.keys(DEFAULT_FILTERS)) if (typeof s.filters?.[k] === typeof DEFAULT_FILTERS[k]) filters[k] = s.filters[k];
   if (!['any', 'only', 'avoid'].includes(filters.ford)) filters.ford = 'any';
+  if (!['any', 'snow', 'wet', 'dry'].includes(filters.weather)) filters.weather = 'any';
+  if (!(Number.isInteger(filters.weatherDay) && filters.weatherDay >= 0 && filters.weatherDay <= 6)) filters.weatherDay = 0;
   return {
     settings: {
       vehicleWidth: w >= 1.2 && w <= 3 ? w : 2.0,
@@ -108,6 +112,7 @@ const app = {
   drives: createDriveStore(window.localStorage),
   tracks: createTrackStore(window.localStorage),
   reports: createReportStore(window.localStorage),
+  weather: createWeatherStore(),
   troCount: tros.length,
   officialMeta,
   saveSettings() { writeJson(SETTINGS_KEY, { settings: app.state.settings, filters: app.state.filters, base: app.map?.base }); },
@@ -128,7 +133,12 @@ const app = {
     for (const [id, lane] of Object.entries(app.state.plan.laneCache || {})) {
       if (!out.has(id) && lane?.coords) out.set(id, enrichLane({ ...lane }, app.state.settings, ctx()));
     }
-    for (const l of out.values()) l.learnedMinutes = learned[l.id];
+    const day = app.state.filters.weatherDay || 0;
+    for (const l of out.values()) {
+      l.learnedMinutes = learned[l.id];
+      const k = laneCell(l);
+      l.weather = laneConditions(l, app.weather.get(k), day, app.weather.floods(k));
+    }
     return [...out.values()];
   },
   redraw() {
@@ -287,6 +297,25 @@ async function loadLanes() {
   if (app.panel.view?.id === 'list' || app.panel.view?.id === 'plan') app.panel.refresh();
 }
 
+// Weather for the lanes in view (one lookup per ~10 km square, cached for an hour).
+async function loadWeather() {
+  if (!shouldLoad(app.map.zoom())) return;
+  const b = app.map.bbox();
+  const inView = app.allLanes().filter((l) => l.coords.some(([lon, lat]) => lat >= b.s && lat <= b.n && lon >= b.w && lon <= b.e));
+  if (!inView.length) return;
+  const keys = inView.map(laneCell);
+  const fordKeys = inView.filter((l) => l.ford).map(laneCell);
+  const changed = await app.weather.load(keys, fordKeys);
+  if (app.state.filters.weather !== 'any' && app.weather.failed) toast('Weather forecast unavailable right now – weather filter paused');
+  if (changed) {
+    app.redraw();
+    if (['lane', 'list', 'plan'].includes(app.panel.view?.id)) app.refreshView();
+  }
+}
+const loadWeatherSoon = debounce(loadWeather, 1200);
+bus.on('lanes-updated', loadWeatherSoon);
+bus.on('filters-changed', loadWeatherSoon);
+
 app.panel = createPanel(app);
 app.map = createMap('map', {
   onMoveEnd: debounce(loadLanes, 600),
@@ -380,6 +409,6 @@ async function handleHash() {
   history.replaceState(null, '', location.pathname + location.search);
 }
 window.addEventListener('hashchange', handleHash);
-handleHash();
+requireTerms().then(handleHash);
 
 window.greenlanes = app; // handy for checking things in the browser console
