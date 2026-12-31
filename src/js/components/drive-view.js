@@ -3,7 +3,7 @@
 import { createTrack, addFix, trackStats, trackToGpx, laneTimesFromTrack } from '../lib/tracker.js';
 import { distToSegmentM } from '../lib/official.js';
 import { wazeUrl, googleLegUrl } from '../lib/planner.js';
-import { esc, toast } from '../lib/util.js';
+import { esc, toast, laneTitle } from '../lib/util.js';
 import { download } from './lane-view.js';
 import { STATUS_TEXT } from '../lib/legal.js';
 
@@ -122,7 +122,7 @@ export function driveView(app) {
             : '<button type="button" class="btn btn-block big" data-act="start">● Carry on recording</button><button type="button" class="btn-secondary" data-act="discard">Discard</button>'}
         </div>
         ${r ? `<h3>Your plan</h3>${r.legs.map((leg, i) => `
-          <div class="leg">Leg ${i + 1} ${i < r.stops.length ? `→ ${esc(r.stops[i].lane.name || 'lane ' + (i + 1))}` : '→ back to start'}
+          <div class="leg">Leg ${i + 1} ${i < r.stops.length ? `→ ${esc(laneTitle(r.stops[i].lane))}` : '→ back to start'}
             <a href="${esc(googleLegUrl(rec.position || leg.from, leg.to))}" target="_blank" rel="noopener">Google</a>
             <a href="${esc(wazeUrl(leg.to))}" target="_blank" rel="noopener">Waze</a></div>`).join('')}` : ''}
         <p class="muted small mt">Keep this page open – recording stops if the phone locks or you switch apps for long. The screen is kept awake while recording.</p>`
@@ -155,7 +155,7 @@ export function driveView(app) {
           <div class="status-block ${unreliable ? 'amber' : st || 'none'} live-status">
             ${!pos ? '<div class="status-title">Waiting for GPS…</div>'
               : unreliable ? '<div class="status-title">GPS unreliable</div><div class="status-label">Can\'t tell which lane you\'re on – check signs.</div>'
-              : lane ? `<div class="status-title">${esc(STATUS_TEXT[st])}</div><div class="status-label">${esc(lane.name || lane.ref || 'Unnamed lane')}</div>
+              : lane ? `<div class="status-title">${esc(STATUS_TEXT[st])}</div><div class="status-label">${esc(laneTitle(lane))}</div>
                 ${st === 'red' ? '<div><strong>You appear to be on a lane closed to vehicles.</strong></div>' : ''}
                 ${st === 'amber' ? '<div>Not confirmed – only drive it if you\'ve checked it.</div>' : ''}`
               : '<div class="status-title">Not on a mapped lane</div><div class="status-label">Paths and bridleways aren\'t all shown – check signs.</div>'}

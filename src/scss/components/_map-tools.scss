@@ -2,10 +2,10 @@
   background: rgba($ink, 0.88); color: $cream; padding: 0.35rem 0.8rem; border-radius: 20px; font-size: 0.8rem; white-space: nowrap;
   &.warn { background: $hivis; color: $ink; }
   @include desktop { .panel-open & { left: calc(50% + #{$panel-width / 2}); } }
-  @include mobile { top: 152px; }
+  @include mobile { top: 108px; }
 }
 .map-tools { position: fixed; right: 10px; top: 116px; z-index: 14; display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
-  @include mobile { top: 152px; right: 6px; } }
+  @include mobile { top: 108px; right: 6px; } }
 .layers { display: flex; flex-direction: column; gap: 4px;
   button { @include heading; font-size: 0.68rem; background: $cream; border: 2px solid $sand; color: $ink; border-radius: 8px; padding: 0.35rem 0.6rem; cursor: pointer; box-shadow: 0 2px 8px rgba($ink, 0.15);
     &.active { background: $spark-green; color: $cream; border-color: darken($spark-green, 6%); } } }
@@ -15,7 +15,7 @@
   .swatch { width: 26px; height: 0; }
   .s-green { border-top: 4px solid $status-green; } .s-amber { border-top: 4px dashed $status-amber; } .s-red { border-top: 4px dotted $status-red; }
   .s-saved { border-top: 7px solid rgba($hivis, 0.7); } .s-drive { border-top: 5px solid #6B5BD6; } }
-.maplibregl-ctrl-bottom-right { @include mobile { bottom: 8px; } }
-.problem { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 70; max-width: min(560px, 92vw);
+.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { @include mobile { bottom: calc(70px + env(safe-area-inset-bottom)); } }
+.problem { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 70; max-width: min(560px, 92vw);
   background: $status-red; color: #fff; padding: 0.7rem 2.2rem 0.7rem 0.9rem; border-radius: 10px; box-shadow: $shadow; font-size: 0.9rem;
   button { position: absolute; top: 4px; right: 6px; background: none; border: 0; color: #fff; font-size: 1.3rem; cursor: pointer; } }

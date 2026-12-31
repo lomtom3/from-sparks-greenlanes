@@ -1,6 +1,6 @@
 // Top bar: one smart search box (places, lane names, grid refs, links, pasted routes) and the view buttons.
 import { parseInput } from '../lib/parse.js';
-import { esc, debounce, toast } from '../lib/util.js';
+import { esc, debounce, toast, laneTitle } from '../lib/util.js';
 
 const NOMINATIM = 'https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=gb&limit=5&q=';
 
@@ -32,7 +32,7 @@ export function createTopbar(app) {
       return;
     }
     box.innerHTML =
-      lanes.map((l) => `<button type="button" class="result" data-lane="${esc(l.id)}"><span class="dot ${({ green: 'green', amber: 'amber', red: 'red' })[l.legal.status]}"></span><span class="grow">${esc(l.name || l.ref)}</span><span class="kind">Lane</span></button>`).join('') +
+      lanes.map((l) => `<button type="button" class="result" data-lane="${esc(l.id)}"><span class="dot ${({ green: 'green', amber: 'amber', red: 'red' })[l.legal.status]}"></span><span class="grow">${esc(laneTitle(l))}</span><span class="kind">Lane</span></button>`).join('') +
       places.map((p) => `<button type="button" class="result" data-place="${Number(p.lat)},${Number(p.lon)}" data-label="${esc(p.name || p.display_name)}"><span class="grow">${esc(p.display_name)}</span><span class="kind">Place</span></button>`).join('');
     box.classList.remove('hidden');
   }

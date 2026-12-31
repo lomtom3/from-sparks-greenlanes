@@ -13,24 +13,29 @@ export function applyFilters(lanes, f, savedIds) {
     weatherMatches(l.weather, f.weather));
 }
 
+// Main filters always show; the rest sit behind "More filters" to keep the map uncluttered.
 const CHIPS = [
-  { key: 'legalOnly', label: '✓ Legal only', title: 'Show only lanes confirmed open to a 4x4' },
+  { key: 'legalOnly', label: '✓ Legal only', title: 'Show only lanes confirmed open to a 4x4', main: true },
+  { key: 'weather', label: 'weather', main: true },
+  { key: 'more', label: 'more', main: true },
   { key: 'green', label: '<span class="dot green"></span> Confirmed' },
   { key: 'amber', label: '<span class="dot amber"></span> Check first' },
   { key: 'red', label: '<span class="dot red"></span> Closed' },
-  { key: 'hideBoring', label: 'Hide boring', toggle: true },
-  { key: 'hidePaint', label: 'Avoid scratchy', toggle: true },
   { key: 'ford', label: 'ford' },
-  { key: 'weather', label: 'weather' },
+  { key: 'hidePaint', label: 'Avoid scratchy', toggle: true },
+  { key: 'hideBoring', label: 'Hide boring', toggle: true },
   { key: 'savedOnly', label: '★ Saved', toggle: true },
 ];
 
 export function createChips(root, app) {
   const f = app.state.filters;
+  let showMore = false;
   function render() {
     const legalOnly = f.green && !f.amber && !f.red;
-    root.innerHTML = CHIPS.map((c) => {
+    const extraOn = (f.ford && f.ford !== 'any' ? 1 : 0) + (f.hidePaint ? 1 : 0) + (f.hideBoring ? 1 : 0) + (f.savedOnly ? 1 : 0) + (!legalOnly && (!f.green || !f.amber || !f.red) ? 1 : 0);
+    root.innerHTML = CHIPS.filter((c) => c.main || showMore).map((c) => {
       let cls = '';
+      if (c.key === 'more') return `<button type="button" data-chip="more" class="more-chip${extraOn ? ' on' : ''}" aria-expanded="${showMore}">${showMore ? 'Fewer filters ▴' : `More filters ▾${extraOn ? ` (${extraOn})` : ''}`}</button>`;
       if (c.key === 'ford') {
         const lab = { any: '💧 Fords: any', only: '💧 Fords only', avoid: '💧 Avoid fords' }[f.ford || 'any'];
         return `<button type="button" data-chip="ford" class="${f.ford && f.ford !== 'any' ? 'on' : ''}" title="Tap to switch: any / fords only / avoid fords">${lab}</button>`;
@@ -53,6 +58,7 @@ export function createChips(root, app) {
     const b = e.target.closest('[data-chip]');
     if (!b) return;
     const k = b.dataset.chip;
+    if (k === 'more') { showMore = !showMore; render(); return; }
     if (k === 'legalOnly') {
       const on = !(f.green && !f.amber && !f.red);
       Object.assign(f, on ? { green: true, amber: false, red: false } : { green: true, amber: true, red: true });

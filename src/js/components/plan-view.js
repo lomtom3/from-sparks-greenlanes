@@ -1,7 +1,7 @@
 // Plan a drive: start point, time budget, lanes (yours + suggested similar ones), road legs, nav links, GPX.
 import { shareDrive } from './share-view.js';
 import { postView } from './post-view.js';
-import { esc, toast } from '../lib/util.js';
+import { esc, toast, laneTitle } from '../lib/util.js';
 import { suggestLanes, autoFill, buildDrive, laneMinutes, googleLegUrl, wazeUrl, toGpx, driveWarnings } from '../lib/planner.js';
 import { laneCard } from './list-view.js';
 import { download } from './lane-view.js';
@@ -50,7 +50,7 @@ export function planView(app) {
         ${lanes.map((l, i) => `
           <div class="stop">
             <span class="num">${i + 1}</span>
-            <span class="stop-main"><span class="stop-title"><span class="dot ${l.legal.status}"></span> ${esc(l.name || l.ref || 'Unnamed lane')}</span>
+            <span class="stop-main"><span class="stop-title"><span class="dot ${l.legal.status}"></span> ${esc(laneTitle(l))}</span>
               <span class="stop-meta">${l.lengthKm.toFixed(1)} km · ~${Math.round(laneMinutes(l, app.state.settings.laneSpeedMph))} min · ${esc(l.legal.status === 'green' ? 'confirmed' : l.legal.status === 'amber' ? 'check first' : 'CLOSED')}</span></span>
             <button type="button" data-up="${i}" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>▲</button>
             <button type="button" data-down="${i}" aria-label="Move down" ${i === lanes.length - 1 ? 'disabled' : ''}>▼</button>
@@ -66,9 +66,9 @@ export function planView(app) {
           ${sugg.length ? sugg.map((x) => `<div class="row">${laneCard(x.lane, { meta: metaOf(x.lane.id), extra: ` · ${x.km.toFixed(1)} km away` }).replace('class="lane-card"', 'class="lane-card grow"')}<button type="button" class="btn-secondary" data-add="${esc(x.lane.id)}">＋</button></div>`).join('')
             : '<p class="empty">No similar lanes loaded nearby. Pan the map around this area (zoomed in) to load more, or untick the filters.</p>'}` : ''}
 
-        ${lanes.some((l) => l.weather?.ford === 'danger') ? `<div class="warn-box danger"><strong>Flood warning near a ford on this drive:</strong> ${lanes.filter((l) => l.weather?.ford === 'danger').map((l) => esc(l.name || l.ref || 'Unnamed lane')).join(', ')}. Do not attempt the ford – pick another lane or another day.</div>` : ''}
-        ${lanes.some((l) => l.weather?.damageRisk) ? `<div class="warn-box"><strong>Soft lanes after heavy rain:</strong> ${lanes.filter((l) => l.weather?.damageRisk).map((l) => esc(l.name || l.ref || 'Unnamed lane')).join(', ')} – high risk of damaging them. Consider swapping them out.</div>` : ''}
-        ${warn.blocked.length ? `<div class="warn-box danger"><strong>Closed lanes in this drive:</strong><ul>${warn.blocked.map((l) => `<li>${esc(l.name || l.ref || 'Unnamed')}</li>`).join('')}</ul>Remove them before driving.</div>` : ''}
+        ${lanes.some((l) => l.weather?.ford === 'danger') ? `<div class="warn-box danger"><strong>Flood warning near a ford on this drive:</strong> ${lanes.filter((l) => l.weather?.ford === 'danger').map((l) => esc(laneTitle(l))).join(', ')}. Do not attempt the ford – pick another lane or another day.</div>` : ''}
+        ${lanes.some((l) => l.weather?.damageRisk) ? `<div class="warn-box"><strong>Soft lanes after heavy rain:</strong> ${lanes.filter((l) => l.weather?.damageRisk).map((l) => esc(laneTitle(l))).join(', ')} – high risk of damaging them. Consider swapping them out.</div>` : ''}
+        ${warn.blocked.length ? `<div class="warn-box danger"><strong>Closed lanes in this drive:</strong><ul>${warn.blocked.map((l) => `<li>${esc(laneTitle(l))}</li>`).join('')}</ul>Remove them before driving.</div>` : ''}
 
         ${r ? `
           <h3>Your drive</h3>
@@ -79,12 +79,12 @@ export function planView(app) {
           </div>
           ${r.totalMinutes > plan.budget ? `<p class="small">That's ${fmt(r.totalMinutes - plan.budget)} over your time.${lanes.length > 1 ? ' <button type="button" class="btn-secondary" data-act="trim">Trim to fit</button>' : ' Allow more time or pick a closer start.'}</p>` : ''}
           ${r.estimated ? '<p class="small muted">Road routing was unavailable for some legs, so those times are straight-line estimates.</p>' : ''}
-          ${warn.check.length ? `<div class="warn-box"><strong>Check these before you go:</strong><ul>${warn.check.map((l) => `<li>${esc(l.name || l.ref || 'Unnamed lane')} – ${esc(l.legal.label)}</li>`).join('')}</ul>
+          ${warn.check.length ? `<div class="warn-box"><strong>Check these before you go:</strong><ul>${warn.check.map((l) => `<li>${esc(laneTitle(l))} – ${esc(l.legal.label)}</li>`).join('')}</ul>
               <label><input type="checkbox" data-ack ${allAcked ? 'checked' : ''}> I'll confirm these are legal and open before driving them</label></div>` : ''}
           ${allAcked && !warn.blocked.length ? `
             <h3>On the day</h3>
             ${r.legs.map((leg, i) => `
-              <div class="leg">Leg ${i + 1}: ${leg.km.toFixed(1)} km road, ~${Math.round(leg.minutes)} min ${i < r.stops.length ? `→ start of ${esc(r.stops[i].lane.name || 'lane ' + (i + 1))}` : '→ back to start'}
+              <div class="leg">Leg ${i + 1}: ${leg.km.toFixed(1)} km road, ~${Math.round(leg.minutes)} min ${i < r.stops.length ? `→ start of ${esc(laneTitle(r.stops[i].lane))}` : '→ back to start'}
                 <a href="${esc(googleLegUrl(leg.from, leg.to))}" target="_blank" rel="noopener">Google</a>
                 <a href="${esc(wazeUrl(leg.to))}" target="_blank" rel="noopener">Waze</a></div>`).join('')}
             <div class="row mt">

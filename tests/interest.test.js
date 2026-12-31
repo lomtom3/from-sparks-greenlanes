@@ -34,3 +34,11 @@ test('score stays within 0–100 and your rating adds to it', () => {
   const c = interestScore({ coords: coords(1), tags: {} }, 3);
   assert.ok(c.score > b.score);
 });
+
+import { laneTitle } from '../src/js/lib/util.js';
+test('council route codes become readable names', () => {
+  assert.equal(laneTitle({ name: '', ref: 'N2|PD|007' }), 'Byway PD 007');
+  assert.equal(laneTitle({ name: 'Mill Lane', ref: 'X|Y' }), 'Mill Lane');
+  assert.equal(laneTitle({}), 'Unnamed lane');
+  assert.equal(laneTitle({ name: 'N2|PD|007' }), 'Byway PD 007');
+});

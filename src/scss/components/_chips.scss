@@ -1,8 +1,8 @@
 .chips { position: fixed; top: 76px; left: 10px; right: 10px; z-index: 15; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; pointer-events: none;
   @include desktop { .panel-open & { left: $panel-width + 20px; } }
-  @include mobile { top: 112px; left: 6px; right: 6px; }
+  @include mobile { top: 64px; left: 6px; right: 6px; }
   button { pointer-events: auto; flex: none; @include heading; font-size: 0.7rem; display: inline-flex; align-items: center; gap: 0.35rem;
-    background: $cream; color: $ink; border: 2px solid $sand; border-radius: 20px; padding: 0.35rem 0.7rem; cursor: pointer; box-shadow: 0 2px 8px rgba($ink, 0.15);
+    background: $cream; color: $ink; border: 2px solid $sand; border-radius: 20px; padding: 0.45rem 0.8rem; min-height: 36px; cursor: pointer; box-shadow: 0 2px 8px rgba($ink, 0.15);
     &.on { background: $ink; color: $cream; border-color: $ink; }
     &.off { opacity: 0.55; text-decoration: line-through; } }
 }
@@ -12,3 +12,5 @@
   border: 2px solid #D9CBA4; border-radius: 999px; background: #F6F0E2; color: #1E1C19;
   flex: 0 0 auto;
 }
+
+.chips .more-chip { background: $sand; }

@@ -1,5 +1,5 @@
 // Lane detail: legal status first, then actions (Plan, Save, Navigate), character, links, TROs and your notes.
-import { esc, km2mi, links, needsRecheck, toast } from '../lib/util.js';
+import { esc, km2mi, links, needsRecheck, toast, laneTitle } from '../lib/util.js';
 import { midpoint } from '../lib/geo.js';
 import { STATUS_TEXT } from '../lib/legal.js';
 import { difficulty, capability, interestScore, CAPABILITY_CHOICES } from '../lib/attributes.js';
@@ -30,7 +30,7 @@ const safeName = (s) => String(s || 'lane').replace(/[^A-Za-z0-9 _.-]/g, '').tri
 export function laneView(app, lane, { fromPaste = false } = {}) {
   return {
     id: 'lane',
-    title: lane.name || lane.ref || 'Unnamed lane',
+    title: laneTitle(lane),
     render(el) {
       const saved = app.store.get(lane.id);
       const meta = saved?.meta || { notes: '', source: fromPaste ? app.state.pendingSource || '' : '', videoUrl: '', rating: 0, tags: [], checkedOn: '' };

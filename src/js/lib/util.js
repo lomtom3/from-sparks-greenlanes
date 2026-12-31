@@ -46,3 +46,14 @@ export function links(lat, lon, wayId) {
     findCouncil: 'https://www.gov.uk/find-local-council',
   };
 }
+
+/** A readable lane name: its own name, else a tidied council route code ("N2|PD|007" → "Byway PD 007"). */
+export function laneTitle(lane) {
+  if (lane?.name && !String(lane.name).includes('|')) return String(lane.name);
+  const raw = String(lane?.name || lane?.ref || '').trim();
+  if (!raw) return 'Unnamed lane';
+  if (!raw.includes('|')) return raw;
+  const parts = raw.split('|').map((p) => p.trim()).filter(Boolean);
+  if (parts.length > 1 && /^[A-Z]{1,2}\d?$/.test(parts[0])) parts.shift();
+  return `Byway ${parts.join(' ')}`;
+}

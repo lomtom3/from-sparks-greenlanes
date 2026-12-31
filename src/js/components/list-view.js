@@ -1,5 +1,5 @@
 // Lanes in this area (or near a pasted spot / along a pasted track), nearest first.
-import { esc, km2mi } from '../lib/util.js';
+import { esc, km2mi, laneTitle } from '../lib/util.js';
 import { lanesNearPoint, lanesAlongTrack, distToLaneM } from '../lib/geo.js';
 import { difficulty, interestScore } from '../lib/attributes.js';
 import { applyFilters } from './chips.js';
@@ -9,7 +9,7 @@ export function laneCard(lane, { meta = null, extra = '' } = {}) {
   return `<button type="button" class="lane-card" data-lane="${esc(lane.id)}">
     <span class="dot ${({ green: 'green', amber: 'amber', red: 'red' })[lane.legal.status] || 'amber'}"></span>
     <span class="card-main">
-      <span class="card-title">${esc(lane.name || lane.ref || 'Unnamed lane')}</span>
+      <span class="card-title">${esc(laneTitle(lane))}</span>
       <span class="card-meta">${lane.lengthKm.toFixed(1)} km · ${km2mi(lane.lengthKm).toFixed(1)} mi${d.level !== 'Unknown' ? ' · ' + esc(d.level) : ''} · interest ${interestScore(lane, meta?.rating).score}${lane.ford ? ' · ford' : ''}${lane.boring?.boring ? ' · boring' : ''}${extra}</span>
       ${meta?.rating ? `<span class="stars">${'★'.repeat(Math.max(0, Math.min(5, Math.floor(Number(meta.rating) || 0))))}</span>` : ''}
       ${meta?.notes ? `<span class="card-notes">${esc(meta.notes.slice(0, 90))}</span>` : ''}
