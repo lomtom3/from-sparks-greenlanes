@@ -1,0 +1,82 @@
+{
+  "items": [
+    {
+      "url": "https://www.youtube.com/watch?v=v_Nj16ZBfto",
+      "youtubeId": "v_Nj16ZBfto",
+      "title": "Green Lanes in a Dacia Duster - Frisby on the Wreake, Leicestershire",
+      "channel": "Adam - The Explorer",
+      "published": "2024-07-25",
+      "lane": "Frisby on the Wreake lane (OS square SK6916)",
+      "area": "Leicestershire",
+      "lat": 52.7417,
+      "lon": -0.972,
+      "summary": "A Duster drives a short lane near Frisby that drops downhill across a field section.",
+      "found": "2026-12-31"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=bKjeoAV0DVY",
+      "youtubeId": "bKjeoAV0DVY",
+      "title": "Kinchley Lane / Rushey Lane Leicestershire Green Lane UCR in Suzuki Alto Kei car",
+      "channel": "NitroNoriFan",
+      "published": "2024-02-08",
+      "lane": "Kinchley Lane / Rushey Lane UCR",
+      "area": "Leicestershire",
+      "lat": 52.728,
+      "lon": -1.148,
+      "summary": "A tiny two-wheel-drive Alto runs the short UCR from Swithland Reservoir dam over the Great Central Railway.",
+      "found": "2026-12-31"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=BEr4V2HLN-8",
+      "youtubeId": "BEr4V2HLN-8",
+      "title": "Green Lanes in a Dacia Duster - Brackley Gate (Permit UCR), Coxbench/Little Eaton, Derbyshire",
+      "channel": "Adam - The Explorer",
+      "published": "2024-11-28",
+      "lane": "Brackley Gate permit UCR (OS square SK3641)",
+      "area": "Derbyshire",
+      "lat": 52.9696,
+      "lon": -1.458,
+      "summary": "Drive of the Brackley Gate lane, which the video says needs a GLASS permit.",
+      "found": "2026-12-31"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=ufG1N-5C83Y",
+      "youtubeId": "ufG1N-5C83Y",
+      "title": "The Exploring Vlog - Legal but inaccessible Green Lanes of Warwickshire Episode 3 - Warren Lane",
+      "channel": "Adam - The Explorer",
+      "published": "2025-03-05",
+      "lane": "Warren Lane (OS square SP2484)",
+      "area": "Warwickshire",
+      "lat": 52.4579,
+      "lon": -1.6409,
+      "summary": "Vlog looking at Warren Lane, a recorded route that has become hard to use on the ground.",
+      "found": "2026-12-31"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=OssNh3xYhPE",
+      "youtubeId": "OssNh3xYhPE",
+      "title": "Roych Clough green lane landrover discovery V8 15/1/12",
+      "channel": "dolf935",
+      "published": "2012-01-15",
+      "lane": "The Roych (Roych Clough)",
+      "area": "Derbyshire / Peak District",
+      "lat": 53.35,
+      "lon": -1.887,
+      "summary": "Older 2012 footage of a Discovery on the Roych step; the lane has been closed to motor vehicles since 2014.",
+      "found": "2026-12-31"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=YuCTVDHTvJw",
+      "youtubeId": "YuCTVDHTvJw",
+      "title": "Peak District Green Laning - Chapel Gate",
+      "channel": "Richard Parkes",
+      "published": "2010-12-02",
+      "lane": "Chapel Gate",
+      "area": "Derbyshire / Peak District",
+      "lat": 53.352,
+      "lon": -1.845,
+      "summary": "2010 footage of the wide rocky Chapel Gate track, closed to motor vehicles since 2014.",
+      "found": "2026-12-31"
+    }
+  ]
+}
