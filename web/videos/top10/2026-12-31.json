@@ -1,0 +1,112 @@
+{
+  "updated": "2026-12-31",
+  "lanes": [
+    {
+      "name": "Strata Florida",
+      "area": "Ceredigion / Powys",
+      "lat": 52.2645,
+      "lon": -3.8257,
+      "why": "The best-known Welsh green lane: a long mountain road with deep fords that features in more videos and magazine pieces than any other lane we found.",
+      "status": "Recorded as an unclassified county road (part byway in Powys). No TRO or closure for it appears on Powys's published closures list (checked 31 Dec 2026); fords can be deep, so check conditions and council notices before going.",
+      "sources": [
+        "https://en.powys.gov.uk/article/2444/Temporary-closures-of-Public-Rights-of-Way-in-Powys",
+        "https://www.youtube.com/watch?v=gUym5J5-PBI"
+      ]
+    },
+    {
+      "name": "Gatescarth Pass",
+      "area": "Cumbria / Lake District",
+      "lat": 54.468,
+      "lon": -2.794,
+      "why": "A steep rocky pass between Sadgill and Mardale often called the Lake District's toughest lane, with many recent videos.",
+      "status": "Permit system: the Lake District NPA says a permit is needed to drive BOAT 548015/361002 between Sadgill and Mardale.",
+      "sources": [
+        "https://www.lakedistrict.gov.uk/visiting/plan-your-visit/rowupdates/unsealed-roads",
+        "https://www.youtube.com/watch?v=wG0kVcY2j80"
+      ]
+    },
+    {
+      "name": "The Ridgeway (byway sections)",
+      "area": "Wiltshire / Oxfordshire / West Berkshire",
+      "lat": 51.575,
+      "lon": -1.57,
+      "why": "Ancient chalk ridge route and National Trail; its byway sections are among the most driven and written-about lanes in southern England.",
+      "status": "Seasonal: most byway sections are closed to motor vehicles 1 Oct–30 Apr by TRO (some 1 Nov–30 Apr), so driving is only 1 May–30 Sep. Barbury Castle to Ogbourne St George is closed all year.",
+      "sources": [
+        "https://nationaltrails.s3.eu-west-2.amazonaws.com/uploads/Ridgeway-Where-and-when-can-the-public-drive-a-car-FINAL.pdf",
+        "https://www.westberks.gov.uk/prowrestrictions"
+      ]
+    },
+    {
+      "name": "Rudland Rigg",
+      "area": "North Yorkshire / North York Moors",
+      "lat": 54.37,
+      "lon": -1.03,
+      "why": "A long moorland ridge lane widely recommended as a beginner's lane, with many rider videos.",
+      "status": "Not on the North York Moors NPA's list of permanent TROs (checked 31 Dec 2026); check North Yorkshire Council's rights of way notices for any temporary closure before going.",
+      "sources": [
+        "https://www.northyorkmoors.org.uk/plan-your-visit/rights-of-way/permanent-traffic-regulation-orders",
+        "https://www.youtube.com/watch?v=tr-79jSGlKI"
+      ]
+    },
+    {
+      "name": "Long Causeway",
+      "area": "Derbyshire / South Yorkshire – Peak District",
+      "lat": 53.355,
+      "lon": -1.64,
+      "why": "Old drovers' road below Stanage Edge that was one of the Peak's most popular lanes before closure.",
+      "status": "Closed to all motor vehicles by Peak District NPA TRO from 18 Sep 2014.",
+      "sources": [
+        "https://www.peakdistrict.gov.uk/looking-after/vehicles/restrictions",
+        "https://www.youtube.com/watch?v=6uOMBh3_GmI"
+      ]
+    },
+    {
+      "name": "The Roych",
+      "area": "Derbyshire – Peak District",
+      "lat": 53.35,
+      "lon": -1.887,
+      "why": "Famous for its rocky steps near Chapel-en-le-Frith; old videos of it still get lots of views.",
+      "status": "Closed to all motor vehicles by Peak District NPA TRO from 20 Feb 2014.",
+      "sources": [
+        "https://www.peakdistrict.gov.uk/looking-after/vehicles/restrictions",
+        "https://www.youtube.com/watch?v=OssNh3xYhPE"
+      ]
+    },
+    {
+      "name": "Chapel Gate",
+      "area": "Derbyshire – Peak District",
+      "lat": 53.352,
+      "lon": -1.845,
+      "why": "Wide rocky climb from Edale to Rushup Edge that was once a classic Peak lane.",
+      "status": "Closed to all motor vehicles by Peak District NPA TRO from 22 May 2014.",
+      "sources": [
+        "https://www.peakdistrict.gov.uk/looking-after/vehicles/restrictions",
+        "https://www.youtube.com/watch?v=YuCTVDHTvJw"
+      ]
+    },
+    {
+      "name": "Monks Trod",
+      "area": "Powys / Ceredigion",
+      "lat": 52.3,
+      "lon": -3.65,
+      "why": "Remote medieval route across the Cambrian Mountains, often named alongside Strata Florida.",
+      "status": "Treat as closed to 4x4s. Powys listed byway LC296 as closed to motor vehicles from 1 Sep 2023 to 1 Sep 2026 (motorbikes on permit days only), and four-wheeled vehicles were reported as permanently barred when it last reopened in 2021. Confirm the order now in force with Powys.",
+      "sources": [
+        "https://en.powys.gov.uk/article/2444/Temporary-closures-of-Public-Rights-of-Way-in-Powys",
+        "https://www.welshcountry.co.uk/monks-trod-to-reopen-this-week/"
+      ]
+    },
+    {
+      "name": "Cam High Road",
+      "area": "North Yorkshire – Yorkshire Dales",
+      "lat": 54.25,
+      "lon": -2.295,
+      "why": "Roman road over the Dales tops between Ingleton and Bainbridge, still widely named in green laning circles.",
+      "status": "Closed to motor vehicles by permanent TRO from 6 Aug 2008 (B6255 near Far Gearstones to the Cam Houses track).",
+      "sources": [
+        "https://www.northyorks.gov.uk/sites/default/files/2023-03/U8044.9.50%20-%20TRO%20Cam%20High%20Road-%20Notice%20-%20accessible.pdf"
+      ]
+    }
+  ]
+}
