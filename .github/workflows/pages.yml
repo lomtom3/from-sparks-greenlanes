@@ -31,7 +31,7 @@ jobs:
       - run: npm test
       - name: Download council data and pin TROs to council routes
         run: node data-pipeline/build-official.mjs --refresh
-      - run: npx mix --production
+      - run: node data-pipeline/build-videos.mjs && node data-pipeline/build-journal.mjs && npx mix --production
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
