@@ -6,6 +6,8 @@ import { difficulty, capability, interestScore, CAPABILITY_CHOICES } from '../li
 import { toGpx, wazeUrl, googleLegUrl } from '../lib/planner.js';
 import { savePhoto, getPhotoUrl, deletePhoto } from '../lib/photos.js';
 import { videosForLane } from '../lib/videos.js';
+import { wadingCheck, laneNeeds } from '../lib/parts.js';
+import { partsView } from './parts-view.js';
 
 const CHECKS = {
   green: 'Confirmed in council data. TRO data here is incomplete – still look for closure signs on site.',
@@ -46,6 +48,8 @@ export function laneView(app, lane, { fromPaste = false } = {}) {
       const inPlan = app.state.plan.laneIds.includes(lane.id);
       const here = app.state.plan.start || app.state.lastPosition;
       const vids = videosForLane(lane, app.videos || []);
+      const wade = wadingCheck(lane, app.state.settings);
+      const needs = laneNeeds(lane, app.state.settings);
 
       el.innerHTML = `
         <div class="lane-head">
@@ -101,6 +105,11 @@ export function laneView(app, lane, { fromPaste = false } = {}) {
           <a href="${esc(links(end.lat, end.lon).wazeNav)}" target="_blank" rel="noopener">Waze → other end</a>
         </div>
 
+        ${lane.ford ? '<p class="small muted">Flood warnings shown here cover England only (Environment Agency). In Wales check Natural Resources Wales flood warnings before any ford.</p>' : ''}
+        ${wade ? `<div class="${wade.status === 'too-deep' ? 'warn-box danger' : wade.status === 'tight' ? 'warn-box' : 'muted small'}"><strong>Ford:</strong> ${esc(wade.message)}</div>` : ''}
+        ${needs.length ? `<button type="button" class="btn-secondary mt" data-act="parts">Parts that help on this lane</button>` : ''}
+
+        ${(() => { const d = vids.map((v) => v.published).filter(Boolean).sort().pop(); return d ? `<p class="small"><strong>Last filmed being driven:</strong> ${esc(new Date(d).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }))} – evidence it was passable then, not proof it's open or legal now.</p>` : ''; })()}
         ${vids.length ? `<h3>Videos &amp; write-ups</h3>${vids.slice(0, 8).map((v) => `
           <a class="video-item" href="${esc(v.url)}" target="_blank" rel="noopener nofollow">
             ${v.youtubeId ? `<img src="https://i.ytimg.com/vi/${esc(v.youtubeId)}/mqdefault.jpg" alt="" loading="lazy">` : '<span class="video-noimg">✎</span>'}
@@ -187,6 +196,7 @@ export function laneView(app, lane, { fromPaste = false } = {}) {
         }
         const act = e.target.closest('[data-act]')?.dataset.act;
         if (act === 'plan') app.addToPlan(lane.id);
+        if (act === 'parts') app.panel.open(partsView(app, needs, laneTitle(lane)), { push: true });
         if (act === 'save') { if (app.store.has(lane.id)) el.querySelector('textarea')?.focus(); else save(); }
         if (act === 'remove' && window.confirm('Remove this lane and your notes?')) {
           app.store.remove(lane.id); toast('Lane removed'); app.emit('saved-changed'); app.panel.refresh();

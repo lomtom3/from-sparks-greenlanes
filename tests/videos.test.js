@@ -30,3 +30,11 @@ test('top 10 is cleaned and capped', () => {
   assert.deepEqual(t.lanes[0].sources, ['https://a.example/x']);
   assert.equal(cleanTop10({ lanes: [] }), null);
 });
+
+import { inEnglandOrWales } from '../src/js/lib/videos.js';
+test('Top 10 only accepts England and Wales locations', () => {
+  assert.equal(inEnglandOrWales(52.28, -3.75), true); // Strata Florida
+  assert.equal(inEnglandOrWales(54.48, -2.81), true); // Gatescarth
+  assert.equal(inEnglandOrWales(56.8, -5.0), false); // Highlands
+  assert.equal(inEnglandOrWales(55.5, -3.0), false); // Borders
+});

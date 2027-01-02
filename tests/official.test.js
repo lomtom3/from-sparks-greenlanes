@@ -17,10 +17,10 @@ test('parse data date from attribution', () => {
   assert.equal(parseDataDate('no date here'), null);
 });
 
-test('stale when data date is more than 24 months old or unknown', () => {
+test('stale when data date is more than 12 months old or unknown', () => {
   const now = new Date('2026-12-20');
-  assert.equal(isStale('2025-08-22', now), false);
-  assert.equal(isStale('2024-11-01', now), true);
+  assert.equal(isStale('2026-01-05', now), false);
+  assert.equal(isStale('2025-08-22', now), true);
   assert.equal(isStale(null, now), true);
 });
 
@@ -35,7 +35,7 @@ test('point to segment distance', () => {
   assert.ok(Math.abs(d - 111) < 3, `got ${d}`);
 });
 
-const boat = { kind: 'BOAT', id: 'HP:1', authority: 'HP', name: 'HP|001|13/1', parish: 'Abbotts Ann', dataDate: '2025-08-22', coords: [[-1.5, 51.2], [-1.49, 51.2], [-1.48, 51.2]] };
+const boat = { kind: 'BOAT', id: 'HP:1', authority: 'HP', name: 'HP|001|13/1', parish: 'Abbotts Ann', dataDate: '2026-08-22', coords: [[-1.5, 51.2], [-1.49, 51.2], [-1.48, 51.2]] };
 const rb = { kind: 'RB', id: 'HP:2', authority: 'HP', name: 'HP|001|502/1', parish: 'Abbotts Ann', dataDate: '2025-08-22', coords: [[-1.5, 51.3], [-1.48, 51.3]] };
 
 test('OSM lane lying on an official BOAT matches BOAT', () => {
@@ -86,4 +86,16 @@ test('council-only lanes get a readable name from the route code', () => {
   assert.equal(l.name, 'BOAT PRES 12');
   const idx2 = createOfficialIndex([{ ...boat, id: 'HP:5', name: 'HP|001|13/1', parish: 'Abbotts Ann', coords: [[-1.3, 51.1], [-1.29, 51.1]] }]);
   assert.equal(officialOnlyLanes(idx2, [], { s: 51, w: -1.6, n: 51.3, e: -1.2 })[0].name, 'Abbotts Ann BOAT 13/1');
+});
+
+test('a lane only partly on a council BOAT is amber; a fifth on a restricted byway makes it red', () => {
+  const idx = createOfficialIndex([boat, { ...rb, coords: [[-1.47, 51.2], [-1.45, 51.2]] }]);
+  const mostly = { coords: [[-1.4995, 51.2], [-1.495, 51.2], [-1.49, 51.2], [-1.485, 51.2], [-1.4805, 51.2], [-1.468, 51.2], [-1.46, 51.2], [-1.455, 51.2]] };
+  const m = matchOfficial(mostly, idx);
+  assert.equal(m.kind, 'RB');
+  const idx2 = createOfficialIndex([boat]);
+  const part = { coords: [[-1.4995, 51.2], [-1.495, 51.2], [-1.49, 51.2], [-1.485, 51.2], [-1.4805, 51.2], [-1.46, 51.21], [-1.45, 51.22]] };
+  const m2 = matchOfficial(part, idx2);
+  assert.equal(m2.kind, 'BOAT');
+  assert.equal(m2.partial, true);
 });

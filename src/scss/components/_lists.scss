@@ -20,3 +20,10 @@
   img, .video-noimg { flex: 0 0 112px; width: 112px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #5B4632; display: grid; place-items: center; color: #FFB000; }
   > span { display: flex; flex-direction: column; gap: 2px; }
 }
+
+.part-item {
+  display: flex; gap: 8px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #D9CBA4; text-decoration: none; color: inherit;
+  > span { display: flex; flex-direction: column; gap: 2px; }
+  &.needed { background: #FFF4D6; border-radius: 6px; padding-left: 6px; }
+}
+.linklike { background: none; border: 0; padding: 0; color: #2F5A3C; text-decoration: underline; cursor: pointer; font: inherit; }

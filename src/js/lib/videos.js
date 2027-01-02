@@ -50,6 +50,13 @@ export function videosForLane(lane, videos, tolM = 300) {
   return videos.filter((v) => distToLine(v.lat, v.lon, lane.coords) <= tolM);
 }
 
+// Rough England & Wales box (excludes Scotland, which has no BOATs). Good enough to catch wrong coordinates.
+export function inEnglandOrWales(lat, lon) {
+  if (!(lat > 49.8 && lat < 55.82 && lon > -6.5 && lon < 1.8)) return false;
+  if (lat > 55.0 && lon < -2.0) return false; // Scottish Borders / Dumfries side
+  return true;
+}
+
 export function cleanTop10(t) {
   if (!t || !Array.isArray(t.lanes)) return null;
   const lanes = t.lanes.map((l, i) => ({
@@ -60,6 +67,6 @@ export function cleanTop10(t) {
     why: String(l.why || '').slice(0, 300),
     status: String(l.status || '').slice(0, 200),
     sources: (Array.isArray(l.sources) ? l.sources : []).filter(okUrl).slice(0, 5),
-  })).filter((l) => l.name && l.lat > 49.8 && l.lat < 61 && l.lon > -8.7 && l.lon < 2).slice(0, 10);
+  })).filter((l) => l.name && inEnglandOrWales(l.lat, l.lon)).slice(0, 10);
   return lanes.length ? { updated: isDate(t.updated) ? t.updated : '', lanes } : null;
 }

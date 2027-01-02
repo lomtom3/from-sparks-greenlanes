@@ -7,9 +7,9 @@
 .map-tools { position: fixed; right: 10px; top: 116px; z-index: 14; display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
   @include mobile { top: 108px; right: 6px; } }
 .layers { display: flex; flex-direction: column; gap: 4px;
-  button { @include heading; font-size: 0.68rem; background: $cream; border: 2px solid $sand; color: $ink; border-radius: 8px; padding: 0.35rem 0.6rem; cursor: pointer; box-shadow: 0 2px 8px rgba($ink, 0.15);
+  button { @include heading; font-size: 0.68rem; background: $cream; border: 2px solid $sand; color: $ink; border-radius: 8px; padding: 0.35rem 0.6rem; min-height: 44px; min-width: 56px; cursor: pointer; box-shadow: 0 2px 8px rgba($ink, 0.15);
     &.active { background: $spark-green; color: $cream; border-color: darken($spark-green, 6%); } } }
-.tool { @include heading; font-size: 0.68rem; background: $cream; border: 2px solid $sand; border-radius: 8px; padding: 0.35rem 0.6rem; cursor: pointer; }
+.tool { @include heading; font-size: 0.68rem; background: $cream; border: 2px solid $sand; border-radius: 8px; padding: 0.35rem 0.6rem; min-height: 44px; min-width: 56px; cursor: pointer; }
 .legend { @include card; padding: 0.5rem 0.7rem; font-size: 0.76rem;
   div { display: flex; align-items: center; gap: 0.4rem; margin: 2px 0; }
   .swatch { width: 26px; height: 0; }
@@ -19,3 +19,13 @@
 .problem { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 70; max-width: min(560px, 92vw);
   background: $status-red; color: #fff; padding: 0.7rem 2.2rem 0.7rem 0.9rem; border-radius: 10px; box-shadow: $shadow; font-size: 0.9rem;
   button { position: absolute; top: 4px; right: 6px; background: none; border: 0; color: #fff; font-size: 1.3rem; cursor: pointer; } }
+
+// Bigger zoom / locate buttons for use in a moving vehicle.
+.maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon { background-size: 28px 28px; }
+// Recording indicator
+.rec-pill { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 45; background: $status-red; color: #fff; border: 0;
+  border-radius: 20px; padding: 0.45rem 0.9rem; font-weight: 600; min-height: 40px; cursor: pointer; box-shadow: $shadow;
+  @include desktop { top: 72px; } }
+.rec-pill::before { content: '●'; margin-right: 6px; animation: rec-blink 1.2s infinite; }
+@keyframes rec-blink { 50% { opacity: .2; } }

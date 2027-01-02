@@ -3,7 +3,7 @@
 // closes it to a 4x4 on the date. Anything uncertain is amber. See design doc §5.
 
 export const STATUS_TEXT = {
-  green: 'Confirmed open to 4x4',
+  green: 'Recorded BOAT – no closure found',
   amber: 'Unconfirmed – check before driving',
   red: 'Not for vehicles / closed to you',
 };
@@ -82,7 +82,7 @@ export function troActive(tro, date = new Date()) {
   return f <= t ? v >= f && v <= t : v >= f || v <= t;
 }
 
-function troAppliesTo4x4(tro) {
+export function troAppliesTo4x4(tro) {
   const a = String(tro.applies_to || 'all motor vehicles').toLowerCase();
   if (/motor ?cycle|motorbike|solo/.test(a) && !/all|car|4|four|vehicle/.test(a)) return false;
   return true;
@@ -118,6 +118,14 @@ function classifyCore(tags = {}, settings = { vehicleWidth: 2.0 }, context = {})
     return { status: 'red', label: 'Closed to motor vehicles', reasons };
   }
 
+  const caveats = [];
+  if (mv && !RESTRICTIVENESS.includes(mv)) caveats.push(`Unusual vehicle access value "${mv}" – check what it means on site`);
+  const cat = (v) => (v === undefined ? null : NO_VEHICLES.includes(String(v).split(';')[0].trim()) ? 'no' : 'yes');
+  if (tags.motorcar !== undefined && tags.motor_vehicle !== undefined && cat(tags.motorcar) !== cat(tags.motor_vehicle)) {
+    caveats.push(`Access tags disagree (motorcar=${tags.motorcar}, motor_vehicle=${tags.motor_vehicle})`);
+  }
+  if (tags.seasonal && tags.seasonal !== 'no') caveats.push(`Seasonal access recorded (seasonal=${tags.seasonal}) – check the dates`);
+
   const widths = [parseWidth(tags.width), parseWidth(tags.maxwidth), parseWidth(tags.est_width)].filter((w) => w !== null);
   const readable = widths.filter((w) => !Number.isNaN(w));
   const width = readable.length ? Math.min(...readable) : null;
@@ -125,7 +133,6 @@ function classifyCore(tags = {}, settings = { vehicleWidth: 2.0 }, context = {})
     reasons.push(`Recorded width ${width.toFixed(1)} m is under your vehicle width ${settings.vehicleWidth} m`);
     return { status: 'red', label: 'Too narrow for your vehicle', reasons };
   }
-  const caveats = [];
   if (widths.some((w) => Number.isNaN(w))) caveats.push('A width is recorded but couldn\'t be read – check it fits');
 
   // Height, length and weight limits (e.g. low bridges, weak bridges) against your vehicle.
@@ -157,17 +164,21 @@ function classifyCore(tags = {}, settings = { vehicleWidth: 2.0 }, context = {})
     return { status: 'red', label: 'Closed by a Traffic Regulation Order', reasons };
   }
 
+  if (context.official === 'BOAT' && context.officialPartial) {
+    return { status: 'amber', label: 'Only part of this lane matches the council BOAT', reasons: ['Part of the mapped lane doesn\'t line up with the council\'s byway – the rest may not be a BOAT', 'Check the council Definitive Map before driving', ...caveats] };
+  }
   if (context.official === 'BOAT' && context.officialStale) {
-    return { status: 'amber', label: 'BOAT in council data – but the data is old', reasons: [`Council data dated ${context.officialDate || 'unknown'} – more than 2 years old`, 'Check the current Definitive Map and for TROs before driving', ...caveats] };
+    return { status: 'amber', label: 'BOAT in council data – but the data is old', reasons: [`Council data dated ${context.officialDate || 'unknown'} – more than a year old`, 'Check the current Definitive Map and for TROs before driving', ...caveats] };
   }
   if (context.official && caveats.length) {
     return { status: 'amber', label: `${context.official} in council data – but restrictions recorded`, reasons: [...caveats, 'Check before driving'] };
   }
   if (context.official === 'BOAT') {
-    return { status: 'green', label: 'BOAT – confirmed in council data', reasons: ['Byway Open to All Traffic in official council rights-of-way data' + (context.officialDate ? ` (dated ${context.officialDate})` : ''), 'No TRO found for a 4x4 on this date – TRO data is incomplete, check signs on site'] };
+    return { status: 'green', label: 'Recorded BOAT – no closure found in our list', reasons: ['Byway Open to All Traffic in official council rights-of-way data' + (context.officialDate ? ` (dated ${context.officialDate})` : ''), 'No TRO found for a 4x4 on this date – but our TRO list is incomplete, so check the council\'s closures page and the signs on site'] };
   }
   if (context.official === 'UCR') {
-    return { status: 'green', label: 'UCR – on council List of Streets', reasons: ['Unclassified road on the council List of Streets', 'No TRO found for a 4x4 on this date – TRO data is incomplete, check signs on site'] };
+    // A List of Streets records who maintains a road, not what rights exist on it.
+    return { status: 'amber', label: 'UCR on council List of Streets – vehicle rights not confirmed', reasons: ['The List of Streets records maintenance, not vehicle rights', 'Check the council and for TROs before driving'] };
   }
 
   if (designation === 'byway_open_to_all_traffic') {

@@ -88,10 +88,11 @@ test('multi-ref TROs are split and matched', () => {
   assert.equal(l.tros.length, 1);
 });
 
-test('loose name match: "Gatescarth Pass" lane flags a TRO named "Gatescarth Pass (Mardale to Sadgill)"', () => {
+test('loose name match: "Gatescarth Pass" lane is a probable closure from a TRO named "Gatescarth Pass (Mardale to Sadgill)" with no location', () => {
   const tros = [{ name: 'Gatescarth Pass (Mardale to Sadgill)', type: 'permit', applies_to: '4x4s', authority: 'Lake District NPA' }];
   const l = toLanes(lane({ name: 'Gatescarth Pass' }), settings, { tros })[0];
-  assert.equal(l.legal.status, 'amber');
+  assert.equal(l.legal.status, 'red');
+  assert.match(l.legal.label, /Probable TRO/);
   assert.equal(l.tros.length, 1);
 });
 
@@ -147,4 +148,44 @@ test('a route-pinned TRO closes only the named council route, not its neighbours
   const neighbour = enrichLane(mkLane('N2|NM|033'), settings, { tros: [tro] });
   assert.equal(named.legal.status, 'red');
   assert.equal(neighbour.legal.status, 'green');
+});
+
+test('fetchLanes falls back to the next server when one is busy or down', async () => {
+  const seen = [];
+  const r = await fetchLanes(bbox, settings, async (url) => {
+    seen.push(url);
+    if (seen.length === 1) return { ok: false, status: 504 };
+    if (seen.length === 2) throw new Error('down');
+    return { ok: true, status: 200, json: async () => fixture };
+  }, {}, ['a', 'b', 'c']);
+  assert.ok(r.lanes.length > 0);
+  assert.deepEqual(seen, ['a', 'b', 'c']);
+});
+
+test('an Overpass "runtime error" with no data is busy, not "no lanes here"', async () => {
+  const busy = { elements: [], remark: 'runtime error: The server is probably too busy to handle your request.' };
+  const r = await fetchLanes(bbox, settings, async () => ({ ok: true, status: 200, json: async () => busy }), {}, ['x', 'y']);
+  assert.equal(r.error, 'busy');
+  assert.equal(r.lanes, undefined);
+});
+
+test('spelling variants still match a TRO: Monks Trod / Monk\'s Trod, Gatesgarth / Gatescarth', () => {
+  const tros = [{ name: "Monk's Trod", type: 'permanent', applies_to: 'vehicles with 4 or more wheels' }, { name: 'Gatescarth Pass', type: 'permit', applies_to: '4x4s' }];
+  for (const n of ['Monks Trod', "Monks' Trod", 'Gatesgarth Pass']) {
+    const l = toLanes(lane({ name: n }), settings, { tros, official: { 'way/7': 'BOAT' } })[0];
+    assert.equal(l.legal.status, 'red', n);
+  }
+});
+
+test('a TRO point part-way along a long straight lane is matched (distance to the line, not just its corners)', () => {
+  const long = { elements: [{ type: 'way', id: 9, tags: { highway: 'track', designation: 'byway_open_to_all_traffic' }, geometry: [{ lat: 52.0, lon: -1.5 }, { lat: 52.0, lon: -1.47 }] }] };
+  const tros = [{ name: 'Somewhere', type: 'permanent', applies_to: 'all motor vehicles', points: [{ lat: 52.0005, lon: -1.485 }] }];
+  const l = toLanes(long, settings, { tros })[0];
+  assert.equal(l.legal.status, 'red');
+});
+
+test('a motorcycle-only TRO with no location does not close a lane for a 4x4', () => {
+  const tros = [{ name: 'Gatescarth Pass', type: 'permanent', applies_to: 'motorcycles only' }];
+  const l = toLanes(lane({ name: 'Gatescarth Pass' }), settings, { tros })[0];
+  assert.notEqual(l.legal.status, 'red');
 });

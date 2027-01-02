@@ -6,7 +6,7 @@ const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 
 
 export const TILE_SIZE = 0.5;
 export const MATCH_TOLERANCE_M = 25;
-export const STALE_MONTHS = 24;
+export const STALE_MONTHS = 12;
 
 /** "BO|HP:11667271|0.502|Abbotts Ann@806|…" → {type, id, miles, parish} */
 export function parseDescription(desc) {
@@ -107,11 +107,16 @@ export function matchOfficial(lane, index) {
     if (!near) continue;
     for (const f of near) if (nearestDistToFeature(lat, lon, f) <= MATCH_TOLERANCE_M) counts.set(f, (counts.get(f) || 0) + 1);
   }
-  const need = Math.max(2, Math.ceil(pts.length * 0.6));
-  const hits = [...counts.entries()].filter(([, c]) => c >= need).map(([f]) => f);
-  const order = ['FP', 'BR', 'RB', 'BOAT']; // most restrictive first
-  hits.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
-  return hits.length ? { kind: hits[0].kind, feature: hits[0] } : { kind: null, feature: null };
+  // Any footpath / bridleway / restricted byway covering a fifth of the lane wins: part of it is closed to vehicles.
+  const order = ['FP', 'BR', 'RB']; // most restrictive first
+  const restrictive = [...counts.entries()].filter(([f, c]) => order.includes(f.kind) && c >= Math.max(2, Math.ceil(pts.length * 0.2)))
+    .sort(([a], [b]) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  if (restrictive.length) return { kind: restrictive[0][0].kind, feature: restrictive[0][0] };
+  const boats = [...counts.entries()].filter(([f, c]) => f.kind === 'BOAT' && c >= Math.max(2, Math.ceil(pts.length * 0.6))).sort(([, a], [, b]) => b - a);
+  if (!boats.length) return { kind: null, feature: null };
+  const [f, c] = boats[0];
+  // Only part of the lane lines up with the council BOAT: don't confirm the rest.
+  return { kind: 'BOAT', feature: f, partial: c < Math.ceil(pts.length * 0.9) };
 }
 
 /** Converts one rowmaps GeoJSON FeatureCollection into compact features. */

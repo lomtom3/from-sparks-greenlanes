@@ -22,6 +22,9 @@ import { fetchLanes, shouldLoad, enrichLane, prepareTros } from './lib/overpass.
 import { createOfficialIndex, officialOnlyLanes, tileKeysForBbox } from './lib/official.js';
 import { createBus, debounce, esc, toast } from './lib/util.js';
 import troData from './data/tros.json';
+import partsData from './data/parts.json';
+import { setCatalogue } from './lib/parts.js';
+setCatalogue(partsData);
 
 const SETTINGS_KEY = 'greenlanes:settings:v1';
 const PLAN_KEY = 'greenlanes:plan:v1';
@@ -47,6 +50,8 @@ function loadSettings() {
       vehicleLength: num(s.settings?.vehicleLength, 2.5, 8, 4.9),
       vehicleWeight: num(s.settings?.vehicleWeight, 0.5, 7.5, 2.5),
       vehicleSet: Boolean(s.settings?.vehicleSet),
+      vehicleId: typeof s.settings?.vehicleId === 'string' ? s.settings.vehicleId.slice(0, 40) : '',
+      vehicleWadingMm: Number(s.settings?.vehicleWadingMm) >= 100 && Number(s.settings?.vehicleWadingMm) <= 1500 ? Number(s.settings.vehicleWadingMm) : null,
       laneSpeedMph: sp >= 2 && sp <= 25 ? sp : 8, // internal default; learned times replace it
     },
     filters,
@@ -83,7 +88,9 @@ const requestedTiles = new Set();
 let officialIndex = null;
 let officialOnlyCache = null; // council-only lanes, rebuilt only when lanes or council data change
 const ALL = { s: -90, w: -180, n: 90, e: 180 };
-const ctx = () => ({ tros, officialIndex, reports: app.reports.all() });
+// Legal status is worked out for the chosen drive day (today unless you picked another day), so seasonal closures count.
+const driveDate = () => { const d = new Date(); d.setDate(d.getDate() + (app.state.filters.weatherDay || 0)); return d; };
+const ctx = () => ({ tros, officialIndex, reports: app.reports.all(), date: driveDate() });
 
 const status = document.getElementById('map-status');
 
@@ -284,10 +291,14 @@ async function loadLanes() {
   const padLon = (box.e - box.w) * 0.25;
   const big = { s: box.s - padLat, n: box.n + padLat, w: box.w - padLon, e: box.e + padLon };
   loading = true;
+  app.state.loadingLanes = true;
+  if (app.panel.view?.id === 'list') app.refreshView();
   setStatus('Loading lanes…');
   loadOfficialTiles(big);
   const r = await fetchLanes(big, app.state.settings, window.fetch.bind(window), ctx());
   loading = false;
+  app.state.loadingLanes = false;
+  if (r.error && app.panel.view?.id === 'list') app.refreshView();
   if (pendingReload) { pendingReload = false; setTimeout(loadLanes, 0); }
   if (r.error) { setStatus(r.message, true); return; }
   if (lanes.size + r.lanes.length > MAX_LANES) lanes.clear();
@@ -346,6 +357,28 @@ app.map.map.on('load', () => {
 app.map.map.on('geolocate', (e) => { app.state.lastPosition = { lat: e.coords.latitude, lon: e.coords.longitude }; });
 
 app.recorder = createRecorder(app);
+// A red "REC" pill whenever a drive is being recorded, so it's obvious even with the panel closed.
+{
+  const pill = document.createElement('button');
+  pill.type = 'button';
+  pill.className = 'rec-pill hidden';
+  pill.setAttribute('aria-label', 'Recording – open Drive');
+  pill.addEventListener('click', () => app.openView('drive'));
+  document.body.appendChild(pill);
+  const started = { t: 0 };
+  const tick = () => {
+    const on = app.recorder.recording;
+    pill.classList.toggle('hidden', !on);
+    if (on) {
+      if (!started.t) started.t = Date.now();
+      const m = Math.floor((Date.now() - started.t) / 60000);
+      pill.textContent = `REC ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+    } else started.t = 0;
+  };
+  app.recorder.on(tick);
+  setInterval(tick, 15000);
+  tick();
+}
 createTopbar(app);
 if (app.tracks.current()?.points?.length) setTimeout(() => toast('You have an unfinished recording – open Drive to carry on or save it', 6000), 1200);
 createChips(document.getElementById('chips'), app);
@@ -427,6 +460,34 @@ async function handleHash() {
   history.replaceState(null, '', location.pathname + location.search);
 }
 window.addEventListener('hashchange', handleHash);
-requireTerms().then(handleHash);
+// First visit: a simple start card instead of an empty, zoomed-out map.
+function welcomeView() {
+  return {
+    id: 'welcome',
+    title: 'Find green lanes',
+    render(el) {
+      el.innerHTML = `
+        <p>See which lanes near you are open to a 4x4, plan a drive, and record it.</p>
+        <div class="row mt"><button type="button" class="btn btn-block big" data-w="here">📍 Use my location</button></div>
+        <div class="row mt"><button type="button" class="btn-secondary btn-block big" data-w="search">🔍 Search a town or lane</button></div>
+        <p class="small muted mt"><strong>Green</strong> = recorded BOAT, no closure found · <strong>Amber</strong> = check first · <strong>Red</strong> = not for vehicles or closed to you. Set your vehicle in Settings so narrow or low lanes show red.</p>`;
+      el.addEventListener('click', (e) => {
+        const w = e.target.closest('[data-w]')?.dataset.w;
+        if (w === 'search') { app.panel.close(); document.querySelector('#search input')?.focus(); }
+        if (w === 'here') {
+          if (!navigator.geolocation) return toast('Location isn\'t available – search a town instead');
+          navigator.geolocation.getCurrentPosition((p) => { app.map.map.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 13 }); app.openView('list'); },
+            () => toast('Couldn\'t get your location – search a town instead'), { enableHighAccuracy: true, timeout: 10000 });
+        }
+      });
+    },
+  };
+}
+requireTerms().then(() => {
+  handleHash();
+  let seen = false;
+  try { seen = localStorage.getItem('greenlanes:welcomed') === '1'; localStorage.setItem('greenlanes:welcomed', '1'); } catch { /* ignore */ }
+  if (!seen && !location.hash && app.map.zoom() < 11 && !app.panel.view) app.panel.open(welcomeView());
+});
 
 window.greenlanes = app; // handy for checking things in the browser console

@@ -1,5 +1,5 @@
 // Loads lanes for the visible map area from the free OpenStreetMap Overpass API.
-import { classifyWay } from './legal.js';
+import { classifyWay, troActive as troIsActive, troAppliesTo4x4 } from './legal.js';
 import { boringScore, paintRisk, laneLengthKm, hasFord } from './attributes.js';
 import { tagsFromReport } from './reports.js';
 import { matchOfficial, isStale, distToSegmentM } from './official.js';
@@ -7,6 +7,14 @@ import { osGridToLatLon } from './parse.js';
 
 export const MIN_ZOOM = 11;
 export const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+// Public Overpass servers, tried in turn when one is busy or down (the main one is often overloaded).
+export const OVERPASS_URLS = [
+  OVERPASS_URL,
+  'https://overpass.private.coffee/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
+let preferred = 0;
 
 export function shouldLoad(zoom) {
   return zoom >= MIN_ZOOM;
@@ -34,8 +42,14 @@ function norm(s) {
 }
 
 const FILLER = /\b(the|lane|byway|boat|road|track|green|ucr|uur|ruppp?|open|to|all|traffic|route|bridleway|restricted|public|no|of|and)\b/g;
+// Spellings that refer to the same lane.
+const ALIASES = { gatesgarth: 'gatescarth' };
 function nameKey(s) {
-  return String(s || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9 ]/g, ' ').replace(FILLER, ' ').replace(/\s+/g, ' ').trim();
+  return String(s || '').toLowerCase().replace(/['’`]/g, '').replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9 ]/g, ' ').replace(FILLER, ' ')
+    .split(/\s+/).filter(Boolean)
+    .map((w) => (w.length >= 5 && w.endsWith('s') ? w.slice(0, -1) : w))
+    .map((w) => ALIASES[w] || w)
+    .join(' ');
 }
 function splitRefs(ref) {
   return String(ref || '').split(/[,/+;&]|\band\b/i).map(norm).filter((r) => r.length >= 3);
@@ -59,9 +73,19 @@ function namesMatch(troName, laneName) {
  * Coordinates within 300 m = this lane (sure). Ref or name match = possible (amber, never ignored);
  * a ref alone isn't unique nationally, so it never closes a lane on its own.
  */
+/** Within 300 m: any TRO point to any part of the lane, or any lane point to the line joining the TRO's points (start → end). */
+function troNearLane(pts, coords) {
+  const segs = [];
+  for (let i = 1; i < coords.length; i++) segs.push([coords[i - 1], coords[i]]);
+  const pointHit = pts.some((p) => (segs.length ? segs.some(([a, b]) => distToSegmentM(p.lat, p.lon, a[1], a[0], b[1], b[0]) <= 300) : distanceM(coords[0][1], coords[0][0], p.lat, p.lon) <= 300));
+  if (pointHit || pts.length < 2) return pointHit;
+  return coords.some(([lon, lat]) => pts.slice(1).some((p, i) => distToSegmentM(lat, lon, pts[i].lat, pts[i].lon, p.lat, p.lon) <= 300));
+}
+
 function matchTros(lane, tros, officialName = null) {
   const sure = [];
   const possible = [];
+  const probable = [];
   for (const t of tros) {
     // A TRO pinned to named council routes: if we know this lane's council route, match it exactly.
     if (officialName && Array.isArray(t.pinned_from) && t.pinned_from.length) {
@@ -70,10 +94,12 @@ function matchTros(lane, tros, officialName = null) {
       continue;
     }
     const pts = t.points || (Number.isFinite(t.lat) && Number.isFinite(t.lon) ? [{ lat: t.lat, lon: t.lon }] : []);
-    if (pts.length && lane.coords.some(([lon, lat]) => pts.some((p) => distanceM(lat, lon, p.lat, p.lon) <= 300))) { sure.push(t); continue; }
+    if (pts.length && troNearLane(pts, lane.coords)) { sure.push(t); continue; }
+    // An order with no map location and a distinctive name (2+ words) matching this lane: treat as a probable closure.
+    if (!pts.length && namesMatch(t.name, lane.name) && nameKey(t.name).split(' ').filter((w) => w.length >= 3).length >= 2) { probable.push(t); continue; }
     if (refsMatch(t.ref, lane.ref) || namesMatch(t.name, lane.name)) possible.push(t);
   }
-  return { sure, possible };
+  return { sure, possible, probable };
 }
 
 /**
@@ -105,8 +131,9 @@ export function enrichLane(lane, settings, context = {}) {
     const m = matchOfficial(lane, context.officialIndex);
     official = m.kind;
     officialFeature = m.feature;
+    lane.officialPartial = Boolean(m.partial);
   }
-  const { sure, possible } = matchTros(lane, context.tros || [], officialFeature?.name || null);
+  const { sure, possible, probable } = matchTros(lane, context.tros || [], officialFeature?.name || null);
   lane.official = officialFeature;
   if (officialFeature && !lane.ref) lane.ref = officialFeature.name;
   // Your own report counts as evidence: its measurements go through the same checks as map data.
@@ -117,10 +144,18 @@ export function enrichLane(lane, settings, context = {}) {
     official,
     officialDate: officialFeature?.dataDate || null,
     officialStale: officialFeature ? isStale(officialFeature.dataDate, context.date || new Date()) : false,
+    officialPartial: Boolean(lane.officialPartial),
     tros: sure,
     date: context.date,
   });
-  if (possible.length && lane.legal.status !== 'red') {
+  const probableActive = probable.filter((t) => troAppliesTo4x4(t) && troIsActive(t, context.date || new Date()));
+  if (probableActive.length && lane.legal.status !== 'red') {
+    lane.legal = {
+      status: 'red',
+      label: 'Probable TRO closure – check before driving',
+      reasons: [...probableActive.map((t) => `An order named "${t.name}"${t.authority ? ' (' + t.authority + ')' : ''} has the same name as this lane but no map location`), 'Treated as closed until you confirm with the council'],
+    };
+  } else if (possible.length && lane.legal.status !== 'red') {
     lane.legal = {
       status: 'amber',
       label: 'Possible TRO – check before driving',
@@ -130,7 +165,7 @@ export function enrichLane(lane, settings, context = {}) {
   if (report && lane.legal.status === 'red' && Object.keys(tagsFromReport(report)).some((k) => ['width', 'maxheight', 'maxweight'].includes(k))) {
     lane.legal = { ...lane.legal, reasons: [...lane.legal.reasons, `Includes your report from ${report.date}`] };
   }
-  lane.tros = [...sure, ...possible];
+  lane.tros = [...sure, ...probable, ...possible];
   lane.boring = boringScore(tags);
   lane.paintRisk = paintRisk(tags, settings);
   lane.ford = hasFord(tags);
@@ -165,24 +200,43 @@ export function toLanes(json, settings, context = {}) {
 }
 
 /** @returns {Promise<{lanes:object[]}|{error:'busy'|'network'|'bad', message:string}>} */
-export async function fetchLanes(bbox, settings, fetchFn = fetch, context = {}) {
-  let res;
-  try {
-    res = await fetchFn(OVERPASS_URL, {
-      method: 'POST',
-      body: 'data=' + encodeURIComponent(buildQuery(bbox)),
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    });
-  } catch {
-    return { error: 'network', message: 'Could not reach the lane data service – check your connection.' };
+/** True when Overpass answered "OK" but actually gave up (it reports this in a remark with no data). */
+export function isOverpassFailure(json) {
+  return typeof json?.remark === 'string' && /runtime error|timed out|too busy|out of memory/i.test(json.remark);
+}
+
+/** POSTs a query to the Overpass servers in turn. Returns {json} or {error, message}. */
+export async function overpassJson(query, fetchFn = fetch, urls = OVERPASS_URLS) {
+  const body = 'data=' + encodeURIComponent(query);
+  let last = { error: 'network', message: 'Could not reach the map data service – check your connection.' };
+  for (let k = 0; k < urls.length; k++) {
+    const i = (preferred + k) % urls.length;
+    let res;
+    try {
+      res = await fetchFn(urls[i], { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    } catch {
+      continue; // try the next server
+    }
+    if ([429, 502, 503, 504].includes(res.status)) {
+      last = { error: 'busy', message: 'Map data servers are busy – wait a few seconds and try again.' };
+      continue;
+    }
+    if (!res.ok) { last = { error: 'bad', message: `Map data service error (${res.status}).` }; continue; }
+    let json;
+    try { json = await res.json(); } catch { last = { error: 'bad', message: 'Map data came back in an unexpected format.' }; continue; }
+    if (isOverpassFailure(json)) {
+      // Never show "nothing here" when the server simply gave up.
+      last = { error: 'busy', message: 'Map data servers are busy – wait a few seconds and try again.' };
+      continue;
+    }
+    preferred = i;
+    return { json };
   }
-  if (res.status === 429 || res.status === 504 || res.status === 503) {
-    return { error: 'busy', message: 'Lane data service is busy – wait a few seconds and move the map to retry.' };
-  }
-  if (!res.ok) return { error: 'bad', message: `Lane data service error (${res.status}).` };
-  try {
-    return { lanes: toLanes(await res.json(), settings, context) };
-  } catch {
-    return { error: 'bad', message: 'Lane data came back in an unexpected format.' };
-  }
+  return last;
+}
+
+export async function fetchLanes(bbox, settings, fetchFn = fetch, context = {}, urls = OVERPASS_URLS) {
+  const r = await overpassJson(buildQuery(bbox), fetchFn, urls);
+  if (!r.json) return { error: r.error, message: r.message.replace('Map data', 'Lane data') };
+  return { lanes: toLanes(r.json, settings, context) };
 }

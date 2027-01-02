@@ -1,6 +1,8 @@
 // Plan a drive: start point, time budget, lanes (yours + suggested similar ones), road legs, nav links, GPX.
 import { shareDrive } from './share-view.js';
 import { postView } from './post-view.js';
+import { wadingCheck, laneNeeds } from '../lib/parts.js';
+import { partsView } from './parts-view.js';
 import { esc, toast, laneTitle } from '../lib/util.js';
 import { suggestLanes, autoFill, buildDrive, laneMinutes, googleLegUrl, wazeUrl, toGpx, driveWarnings } from '../lib/planner.js';
 import { laneCard } from './list-view.js';
@@ -67,6 +69,7 @@ export function planView(app) {
             : '<p class="empty">No similar lanes loaded nearby. Pan the map around this area (zoomed in) to load more, or untick the filters.</p>'}` : ''}
 
         ${lanes.some((l) => l.weather?.ford === 'danger') ? `<div class="warn-box danger"><strong>Flood warning near a ford on this drive:</strong> ${lanes.filter((l) => l.weather?.ford === 'danger').map((l) => esc(laneTitle(l))).join(', ')}. Do not attempt the ford – pick another lane or another day.</div>` : ''}
+        ${lanes.some((l) => wadingCheck(l, app.state.settings)?.status === 'too-deep') ? `<div class="warn-box danger"><strong>Ford too deep for your vehicle:</strong> ${lanes.filter((l) => wadingCheck(l, app.state.settings)?.status === 'too-deep').map((l) => esc(laneTitle(l))).join(', ')}. Don't attempt it – swap the lane or pick another route. A snorkel alone doesn't make a deeper ford safe.</div>` : ''}
         ${lanes.some((l) => l.weather?.damageRisk) ? `<div class="warn-box"><strong>Soft lanes after heavy rain:</strong> ${lanes.filter((l) => l.weather?.damageRisk).map((l) => esc(laneTitle(l))).join(', ')} – high risk of damaging them. Consider swapping them out.</div>` : ''}
         ${warn.blocked.length ? `<div class="warn-box danger"><strong>Closed lanes in this drive:</strong><ul>${warn.blocked.map((l) => `<li>${esc(laneTitle(l))}</li>`).join('')}</ul>Remove them before driving.</div>` : ''}
 
@@ -77,6 +80,7 @@ export function planView(app) {
             <div><strong>${r.laneKm.toFixed(1)} km</strong><span>on lanes</span></div>
             <div><strong>${r.roadKm.toFixed(0)} km</strong><span>on roads</span></div>
           </div>
+          ${r.totalMinutes < plan.budget * 0.6 ? `<p class="small">That's ${fmt(plan.budget - r.totalMinutes)} under your time. Press <strong>Auto-fill</strong> to add more lanes${plan.greenOnly ? ', or untick "Only suggest confirmed lanes" if there aren\'t enough green ones nearby' : ''}.</p>` : ''}
           ${r.totalMinutes > plan.budget ? `<p class="small">That's ${fmt(r.totalMinutes - plan.budget)} over your time.${lanes.length > 1 ? ' <button type="button" class="btn-secondary" data-act="trim">Trim to fit</button>' : ' Allow more time or pick a closer start.'}</p>` : ''}
           ${r.estimated ? '<p class="small muted">Road routing was unavailable for some legs, so those times are straight-line estimates.</p>' : ''}
           ${warn.check.length ? `<div class="warn-box"><strong>Check these before you go:</strong><ul>${warn.check.map((l) => `<li>${esc(laneTitle(l))} – ${esc(l.legal.label)}</li>`).join('')}</ul>
@@ -142,7 +146,10 @@ export function planView(app) {
             const ids = [...new Set([anchor.id, ...extra, ...chosen.map((l) => l.id)])];
             chosen.forEach((l) => { plan.laneCache[l.id] = { id: l.id, name: l.name, ref: l.ref, coords: l.coords, tags: l.tags }; });
             const added = ids.filter((x) => !plan.laneIds.includes(x)).length;
-            toast(added ? `Added ${added} lane${added > 1 ? 's' : ''}` : 'No more lanes fit – try more time or untick a filter');
+            const greenNearby = [...all.values()].some((l) => l.legal.status === 'green');
+            if (!added && plan.greenOnly && !greenNearby) {
+              toast('No confirmed (green) lanes nearby – untick "Only suggest confirmed lanes" to include check-first lanes', 6000);
+            } else toast(added ? `Added ${added} lane${added > 1 ? 's' : ''}` : 'No more lanes fit – try more time or untick a filter');
             set({ laneIds: ids, result: null, manualOrder: false });
             break;
           }
@@ -164,6 +171,12 @@ export function planView(app) {
             const s = app.drives.save({ name: plan.name || `Drive ${new Date().toLocaleDateString('en-GB')}`, start: plan.start, laneIds: plan.laneIds, lanes, budget: plan.budget });
             toast(s.ok ? 'Drive saved' : s.error || 'Couldn\'t save the drive');
             app.emit('saved-changed');
+            break;
+          }
+          case 'parts': {
+            const seen = new Set();
+            const needs = lanes.flatMap((l) => laneNeeds(l, app.state.settings)).filter((n) => !seen.has(n.kind) && seen.add(n.kind));
+            app.panel.open(partsView(app, needs), { push: true });
             break;
           }
           case 'post':

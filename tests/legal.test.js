@@ -136,3 +136,12 @@ test('limits above your vehicle size keep it green; unreadable ones make it ambe
   assert.equal(classifyWay({ maxheight: '3', maxweight: '7.5' }, big, { official: 'BOAT' }).status, 'green');
   assert.equal(classifyWay({ maxheight: 'default' }, big, { official: 'BOAT' }).status, 'amber');
 });
+
+test('unusual access values, disagreeing tags and seasonal tags never give green', () => {
+  const ctx = { official: 'BOAT', officialDate: '2026-10-01' };
+  assert.equal(classifyWay({ motor_vehicle: 'customers' }, { vehicleWidth: 2 }, ctx).status, 'amber');
+  assert.equal(classifyWay({ motorcar: 'yes', motor_vehicle: 'no' }, { vehicleWidth: 2 }, ctx).status, 'amber');
+  assert.equal(classifyWay({ seasonal: 'winter' }, { vehicleWidth: 2 }, ctx).status, 'amber');
+  assert.equal(classifyWay({}, { vehicleWidth: 2 }, { official: 'UCR' }).status, 'amber');
+  assert.equal(classifyWay({}, { vehicleWidth: 2 }, { ...ctx, officialPartial: true }).status, 'amber');
+});

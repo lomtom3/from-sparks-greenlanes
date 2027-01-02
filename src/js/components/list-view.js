@@ -47,7 +47,7 @@ export function listView(app, mode = { kind: 'area' }) {
       const counts = items.reduce((a, x) => ((a[x.lane.legal.status] += 1), a), { green: 0, amber: 0, red: 0 });
 
       el.innerHTML = `
-        ${mode.kind === 'area' ? '<button type="button" class="btn-secondary top10-btn" data-top10>★ Top 10 lanes in Britain</button>' : ''}
+        ${mode.kind === 'area' ? '<button type="button" class="btn-secondary top10-btn" data-top10>★ Top 10 lanes in England &amp; Wales</button>' : ''}
         <div class="list-tools">
           <span class="grow small"><span class="dot green"></span> ${counts.green} &nbsp;<span class="dot amber"></span> ${counts.amber} &nbsp;<span class="dot red"></span> ${counts.red}</span>
           <select data-sort aria-label="Sort">
@@ -58,7 +58,7 @@ export function listView(app, mode = { kind: 'area' }) {
           </select>
         </div>
         ${app.map.zoom() < 11 && mode.kind === 'area' ? '<p class="empty">Zoom in to load lanes for this area.</p>' : ''}
-        ${items.length ? '' : '<p class="empty">No lanes here with the current filters. Try turning on more chips above the map, or move the map.</p>'}
+        ${items.length ? '' : app.state.loadingLanes ? '<p class="empty">Loading lanes…</p>' : app.map.zoom() < 11 ? '<p class="empty">Zoom in closer to load lanes.</p>' : '<p class="empty">No lanes here with the current filters. Try <strong>More filters</strong> above the map, or move the map.</p>'}
         ${items.slice(0, 80).map((x) => laneCard(x.lane, { meta: app.store.get(x.lane.id)?.meta, extra: mode.kind === 'near' ? ` · ${Math.round(x.distM)} m away` : '' })).join('')}
         ${mode.kind !== 'area' ? '<p class="muted small">Pick the right one, check it on satellite/Street View, then save it.</p>' : ''}`;
       el.querySelector('[data-sort]').addEventListener('change', (e) => { sort = e.target.value; app.panel.refresh(); });
@@ -75,7 +75,7 @@ export function listView(app, mode = { kind: 'area' }) {
 export function top10View(app) {
   return {
     id: 'top10',
-    title: 'Top 10 lanes in Britain',
+    title: 'Top 10 lanes in England & Wales',
     render(el) {
       const t = app.top10;
       if (!t) { el.innerHTML = '<p class="empty">The Top 10 is being researched – check back soon.</p>'; return; }

@@ -1,3 +1,4 @@
+import { esc } from '../lib/util.js';
 // Quick filter chips over the map. "Legal only" = confirmed lanes only.
 export const DEFAULT_FILTERS = { green: true, amber: true, red: true, hideBoring: false, hidePaint: false, savedOnly: false, ford: 'any', weather: 'any', weatherDay: 0 };
 import { weatherMatches } from '../lib/weather.js';
@@ -15,7 +16,7 @@ export function applyFilters(lanes, f, savedIds) {
 
 // Main filters always show; the rest sit behind "More filters" to keep the map uncluttered.
 const CHIPS = [
-  { key: 'legalOnly', label: '✓ Legal only', title: 'Show only lanes confirmed open to a 4x4', main: true },
+  { key: 'legalOnly', label: 'Legal only', title: 'Show only lanes confirmed open to a 4x4', main: true },
   { key: 'weather', label: 'weather', main: true },
   { key: 'more', label: 'more', main: true },
   { key: 'green', label: '<span class="dot green"></span> Confirmed' },
@@ -46,9 +47,9 @@ export function createChips(root, app) {
           const d = new Date(Date.now() + i * 864e5);
           return `<option value="${i}" ${i === (f.weatherDay || 0) ? 'selected' : ''}>${i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}</option>`;
         }).join('');
-        return `<button type="button" data-chip="weather" class="${f.weather && f.weather !== 'any' ? 'on' : ''}" title="Tap to switch: any / snow / wet & muddy / dry">${lab}</button><select class="chip-select" data-day aria-label="Drive day for weather">${days}</select>`;
+        return `<button type="button" data-chip="weather" class="${f.weather && f.weather !== 'any' ? 'on' : ''}" title="Tap to switch: any / snow / wet & muddy / dry">${lab}</button><select class="chip-select" data-day aria-label="Drive day: legal status and weather" title="Drive day – lane status and weather are shown for this day">${days}</select>`;
       }
-      if (c.key === 'legalOnly') cls = legalOnly ? 'on' : '';
+      if (c.key === 'legalOnly') { cls = legalOnly ? 'on' : ''; return `<button type="button" data-chip="legalOnly" class="${cls}" title="${esc(c.title)}" aria-pressed="${legalOnly}">${legalOnly ? '✓ ' : ''}Legal only</button>`; }
       else if (c.toggle) cls = f[c.key] ? 'on' : '';
       else cls = f[c.key] ? '' : 'off';
       return `<button type="button" data-chip="${c.key}" class="${cls}" title="${c.title || ''}">${c.label}</button>`;
@@ -76,7 +77,7 @@ export function createChips(root, app) {
     if (!e.target.matches('[data-day]')) return;
     f.weatherDay = Math.max(0, Math.min(6, Number(e.target.value) || 0));
     app.saveSettings();
-    app.redraw();
+    app.recompute(); // legal status for that day (seasonal closures) as well as the weather
     app.emit('filters-changed');
     if (['lane', 'list', 'plan'].includes(app.panel.view?.id)) app.refreshView();
   });

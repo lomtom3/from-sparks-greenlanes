@@ -3,6 +3,8 @@ import { esc, toast } from '../lib/util.js';
 import { download } from './lane-view.js';
 import { transferView } from './share-view.js';
 import { termsView } from './terms.js';
+import { getCatalogue, vehicleById } from '../lib/parts.js';
+import { partsView } from './parts-view.js';
 
 export function settingsView(app) {
   return {
@@ -15,12 +17,15 @@ export function settingsView(app) {
         <h3>Your vehicle</h3>
         ${s.vehicleSet ? '' : '<div class="check-first">Enter your vehicle\'s real size – lanes that are too narrow, or have a lower height, length or weight limit, are then marked closed to you.</div>'}
         <form data-settings>
+          <div class="field"><label>Make and model</label><select name="vehicleId"><option value="">Choose your vehicle</option>${(() => { const groups = {}; for (const v of getCatalogue().vehicles) (groups[v.make] ||= []).push(v); return Object.entries(groups).map(([mk, vs]) => `<optgroup label="${esc(mk)}">${vs.map((v) => `<option value="${esc(v.id)}" ${s.vehicleId === v.id ? 'selected' : ''}>${esc(v.model)}</option>`).join('')}</optgroup>`).join(''); })()}</select></div>
+          <div class="field"><label>Wading depth in mm (from your handbook${(() => { const v = vehicleById(s.vehicleId); return v?.wadingMm ? `; maker's figure ${v.wadingMm} mm` : ''; })()})</label><input type="number" step="10" min="100" max="1500" name="vehicleWadingMm" value="${esc(s.vehicleWadingMm ?? '')}" placeholder="${esc(vehicleById(s.vehicleId)?.wadingMm ?? 'e.g. 500')}"><span class="small muted">Only enter more than the maker's figure if your vehicle has been properly prepared for it – a snorkel alone isn't enough (electrics, seals and axle breathers have limits too).</span></div>
           <div class="field"><label>Width in metres, mirror to mirror</label><input type="number" step="0.01" min="1.2" max="3" name="vehicleWidth" value="${esc(s.vehicleWidth)}"></div>
           <div class="field"><label>Height in metres, including roof rack / tent</label><input type="number" step="0.01" min="1.2" max="4" name="vehicleHeight" value="${esc(s.vehicleHeight)}"></div>
           <div class="field"><label>Length in metres, including bumpers / tow bar</label><input type="number" step="0.01" min="2.5" max="8" name="vehicleLength" value="${esc(s.vehicleLength)}"></div>
           <div class="field"><label>Weight in tonnes, loaded</label><input type="number" step="0.1" min="0.5" max="7.5" name="vehicleWeight" value="${esc(s.vehicleWeight)}"></div>
           <button class="btn" type="submit">Save vehicle</button>
         </form>
+        <div class="row mt"><button type="button" class="btn-secondary" data-act="parts">Parts &amp; workshops for my vehicle</button></div>
 
         <h3>Move to your phone or another device</h3>
         <p class="small">Copies your saved lanes, notes and drives across with a QR code or a link – no account needed.</p>
@@ -52,9 +57,13 @@ export function settingsView(app) {
         s.vehicleHeight = clamp(f.get('vehicleHeight'), 1.2, 4, 1.9);
         s.vehicleLength = clamp(f.get('vehicleLength'), 2.5, 8, 4.9);
         s.vehicleWeight = clamp(f.get('vehicleWeight'), 0.5, 7.5, 2.5);
+        s.vehicleId = getCatalogue().vehicles.some((v) => v.id === f.get('vehicleId')) ? f.get('vehicleId') : '';
+        const wd = Number(f.get('vehicleWadingMm'));
+        s.vehicleWadingMm = wd >= 100 && wd <= 1500 ? wd : null;
         s.vehicleSet = true;
         app.saveSettings(); app.recompute(); toast('Settings saved');
       });
+      el.querySelector('[data-act=parts]').addEventListener('click', () => app.panel.open(partsView(app), { push: true }));
       el.querySelector('[data-act=terms]').addEventListener('click', () => app.panel.open(termsView(), { push: true }));
       el.querySelector('[data-act=transfer]').addEventListener('click', () => app.panel.open(transferView(app), { push: true }));
       el.querySelector('[data-act=export]').addEventListener('click', () => {

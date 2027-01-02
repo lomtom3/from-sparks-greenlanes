@@ -1,7 +1,7 @@
 // Terms of use: shown on first visit and must be accepted before the map is used. Also readable from Settings.
 import { esc } from '../lib/util.js';
 
-export const TERMS_VERSION = '2026-12-30';
+export const TERMS_VERSION = '2026-12-31';
 const KEY = 'greenlanes:terms';
 
 export const TERMS_HTML = `
@@ -14,7 +14,10 @@ export const TERMS_HTML = `
     <li><strong>Respect the lanes and other users.</strong> Give way to walkers, horse riders and cyclists, stay on the lane, and avoid soft lanes in wet weather – damage leads to closures.</li>
     <li><strong>Shared routes, links and reports are not checked.</strong> Anything someone else sends you or publishes is their opinion on the day; it is re-checked against the data on your device but may still be wrong.</li>
     <li><strong>Limits of responsibility.</strong> As far as the law allows, From Sparks is not liable for any fine, prosecution, damage to vehicles or property, injury, or other loss arising from using this app or relying on its information. Nothing in these terms limits liability that cannot be limited by law.</li>
-    <li><strong>Your data.</strong> Lanes, notes, drives, reports and photos you save stay in this browser on this device. To show maps, routes, place search and weather, the area you're looking at is sent to the map, routing, search and weather services credited in Settings.</li>
+    <li><strong>Stay on the lane.</strong> Driving a motor vehicle off the legal line of a byway or road, or on a footpath, bridleway or restricted byway, is an offence (Road Traffic Act 1988 s.34). A snorkel or other modification does not make deeper water safe.</li>
+    <li><strong>Your data and privacy.</strong> GreenLanes has no accounts and keeps no database of users: lanes, notes, drives, reports and photos you save stay in this browser on this device. To work, the app sends the area of the map you're looking at (and, when you use them, your start point or location) to these services: OpenStreetMap / Overpass (lanes), OpenFreeMap and OpenTopoMap (maps), Nominatim (place search), OSRM (road routing), Open-Meteo (weather), the Environment Agency (flood warnings), and YouTube (video thumbnails). Directions buttons open Google Maps or Waze, which have their own privacy policies. Share links contain the route and any notes you include – anyone with the link can see them. Recording a drive uses your device's location only while recording.</li>
+    <li><strong>Supplier links.</strong> Parts suppliers and workshops are listed to help you; we are not paid for them and don't endorse them. Workshop listings come from OpenStreetMap and are unchecked. Always check a part fits and that modifications are legal and declared to your insurer.</li>
+    <li><strong>Who runs GreenLanes.</strong> GreenLanes is run by From Sparks. Questions or corrections: open an issue at github.com/lomtom3/from-sparks-greenlanes.</li>
     <li>These terms may change; you'll be asked to accept again if they do. They are governed by the law of England and Wales.</li>
   </ol>`;
 
