@@ -1,0 +1,149 @@
+{
+ "updated": "2026-12-31",
+ "lanes": [
+  {
+   "name": "Frisby on the Wreake lane",
+   "routeCode": "",
+   "area": "Leicestershire",
+   "lat": 52.7417,
+   "lon": -0.972,
+   "difficulty": "unknown",
+   "surface": "partly a field-edge route",
+   "water": "unknown",
+   "hazards": "Descends a hill along a field route.",
+   "access": "Not checked yet: confirm with the council before driving.",
+   "notes": "An unusual lane that runs down the hill across field edges.",
+   "observed": "2024-07-25",
+   "confidence": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=v_Nj16ZBfto"
+   ]
+  },
+  {
+   "name": "Kinchley Lane / Rushey Lane",
+   "routeCode": "UCR",
+   "area": "Leicestershire",
+   "lat": 52.728,
+   "lon": -1.148,
+   "difficulty": "unknown",
+   "surface": "unknown",
+   "water": "unknown",
+   "hazards": "unknown",
+   "access": "Not checked yet: confirm with the council before driving.",
+   "notes": "Short lane, filmed being driven.",
+   "observed": "2024-02-08",
+   "confidence": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=bKjeoAV0DVY"
+   ]
+  },
+  {
+   "name": "Willingham Lane",
+   "routeCode": "Linwood Byway 764",
+   "area": "Lincolnshire",
+   "lat": 53.3688,
+   "lon": -0.3172,
+   "difficulty": "unknown",
+   "surface": "unknown",
+   "water": "unknown",
+   "hazards": "unknown",
+   "access": "Not checked yet: confirm with the council before driving.",
+   "notes": "Short byway, filmed being driven.",
+   "observed": "2024-09-30",
+   "confidence": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=HtpEvNrCZQM"
+   ]
+  },
+  {
+   "name": "Nassington–Yarwell byway",
+   "routeCode": "",
+   "area": "Northamptonshire",
+   "lat": 52.5602,
+   "lon": -0.4308,
+   "difficulty": "easy",
+   "surface": "unknown",
+   "water": "Ford through Willow Brook on the south side of the byway in Nassington village.",
+   "hazards": "unknown",
+   "access": "Not checked yet: confirm with the council before driving.",
+   "notes": "Short byway with a ford; filmed on a motorcycle.",
+   "observed": "2022-08-08",
+   "confidence": "high",
+   "sources": [
+    "https://www.youtube.com/watch?v=Vm6ildgDu60"
+   ]
+  },
+  {
+   "name": "Yarwell–Fotheringhay byway",
+   "routeCode": "",
+   "area": "Northamptonshire",
+   "lat": 52.541,
+   "lon": -0.4453,
+   "difficulty": "easy",
+   "surface": "unknown",
+   "water": "unknown",
+   "hazards": "unknown",
+   "access": "Not checked yet: confirm with the council before driving.",
+   "notes": "Scenic farmland byway near Peterborough, driven in a Discovery 3.",
+   "observed": "2019-07-04",
+   "confidence": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=VK1yBQ-iL5g"
+   ]
+  },
+  {
+   "name": "Grendon–Strixton byway",
+   "routeCode": "TF15",
+   "area": "Northamptonshire",
+   "lat": 52.2397,
+   "lon": -0.6977,
+   "difficulty": "unknown",
+   "surface": "unknown",
+   "water": "unknown",
+   "hazards": "unknown",
+   "access": "Not checked yet: confirm with the council before driving.",
+   "notes": "Filmed being ridden on trail bikes.",
+   "observed": "2020-04-30",
+   "confidence": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=_uPl7EhUxLk"
+   ]
+  },
+  {
+   "name": "Yelden–Shelton byway",
+   "routeCode": "Yelden 15 / Shelton 15",
+   "area": "Bedfordshire",
+   "lat": 52.3026,
+   "lon": -0.4925,
+   "difficulty": "unknown",
+   "surface": "unknown",
+   "water": "unknown",
+   "hazards": "unknown",
+   "access": "Not checked yet: confirm with the council before driving.",
+   "notes": "Byway between Yelden and Shelton, filmed being driven.",
+   "observed": "2018-10-03",
+   "confidence": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=s-mN71RgITw"
+   ]
+  },
+  {
+   "name": "Lower Dean–Swineshead byway",
+   "routeCode": "Swineshead BOAT 8",
+   "area": "Bedfordshire",
+   "lat": 52.2922,
+   "lon": -0.4312,
+   "difficulty": "unknown",
+   "surface": "unknown",
+   "water": "unknown",
+   "hazards": "unknown",
+   "access": "Not checked yet: confirm with the council before driving.",
+   "notes": "Byway between Lower Dean and Swineshead, filmed being driven.",
+   "observed": "2018-10-02",
+   "confidence": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=Q6cnFe6RKHQ"
+   ]
+  }
+ ]
+}

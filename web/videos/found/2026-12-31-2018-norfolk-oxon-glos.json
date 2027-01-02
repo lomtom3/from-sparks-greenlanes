@@ -1,0 +1,69 @@
+{
+ "items": [
+  {
+   "url": "https://www.youtube.com/watch?v=J49KJaFruOM",
+   "youtubeId": "J49KJaFruOM",
+   "title": "Green Lanes in a Dacia Duster - Wells-next-the-Sea, Norfolk",
+   "channel": "Adam - The Explorer",
+   "published": "2024-08-17",
+   "lane": "Wells-next-the-Sea BY 26 (old quay railway line)",
+   "area": "Norfolk",
+   "lat": 52.955,
+   "lon": 0.8616,
+   "summary": "A short byway at Wells that follows the line of an old railway from the quay.",
+   "found": "2026-12-31"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=coWwmS532Qs",
+   "youtubeId": "coWwmS532Qs",
+   "title": "Green Lanes in a Dacia Duster - Cotton's Drove, Outwell, Norfolk",
+   "channel": "Adam - The Explorer",
+   "published": "2026-07-30",
+   "lane": "Cotton's Drove, Outwell (TF 49 03)",
+   "area": "Norfolk (Fens)",
+   "lat": 52.6087,
+   "lon": 0.2064,
+   "summary": "A flat fenland drove near Outwell driven in a Dacia Duster.",
+   "found": "2026-12-31"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=AJz23rtFDx4",
+   "youtubeId": "AJz23rtFDx4",
+   "title": "Great Rollright, Chipping Norton, West Oxfordshire, Night Driving, Green Laning, Dashcam Video",
+   "channel": "Samson the Discovery",
+   "published": "2023-04-06",
+   "lane": "Great Rollright byway (SP 33 31)",
+   "area": "Oxfordshire",
+   "lat": 51.981,
+   "lon": -1.5137,
+   "summary": "Night-time dashcam run along a lane near Great Rollright, north of Chipping Norton.",
+   "found": "2026-12-31"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=1U7SI6sOv74",
+   "youtubeId": "1U7SI6sOv74",
+   "title": "BYWAY: Rowleigh Lane Oxford - a TRF ride out",
+   "channel": "CRFing About",
+   "published": "2021-09-10",
+   "lane": "Row Leigh Lane BOAT (Wootton / Boars Hill)",
+   "area": "Oxfordshire",
+   "lat": 51.7015,
+   "lon": -1.3415,
+   "summary": "Trail bike ride along the Row Leigh Lane byway south-west of Oxford.",
+   "found": "2026-12-31"
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=K2dWyJ2-YhQ",
+   "youtubeId": "K2dWyJ2-YhQ",
+   "title": "Green Lanes In A Dacia Duster - Taddington, Cotswolds",
+   "channel": "Mervyn Taylor",
+   "published": "2025-08-02",
+   "lane": "Taddington unclassified road (Cotswolds)",
+   "area": "Gloucestershire",
+   "lat": 51.981,
+   "lon": -1.865,
+   "summary": "An unsurfaced Cotswold road near the hamlet of Taddington, above Cutsdean.",
+   "found": "2026-12-31"
+  }
+ ]
+}
